@@ -2,9 +2,22 @@
 require("dotenv").config();
 
 const express = require("express");
+const pool = require("./db");
 const path = require("path");
 
 const app = express();
+
+//List all patient
+app.get("/patients", async (req, res) => {
+  try {
+    const result = await pool.query("SELECT * FROM patients ORDER BY patient_id");
+    res.json(result.rows);
+  } catch(err) {
+    console.error("Database error: ", err.message);
+    res.status(500).json({ error: "Server error" });
+  }
+})
+
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
