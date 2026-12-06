@@ -9,7 +9,7 @@ This database stores the data for the Hospital Triage app:
 1. A patient arrives at the triage desk. Staff look the person up by health card number (or name and date of birth). If they have been here before, staff can see their allergies, medical notes and past visits. If not, staff create a new patient.
 2. Staff start a **visit**: they set the CTAS level, and the app creates a 3-letter code that staff give to the patient.
 3. The patient registers on their phone with the code, picks their injuries and rates their pain.
-4. Staff watch the queue, change the level if needed, and close the visit as **treated** (with notes) or **left**.
+4. Staff watch the queue, change the level if needed, and close the visit with treatment notes; the status advances from **active** to **in_progress** to **inactive**.
 
 A person is stored **once** in `PATIENTS`. Every trip to the emergency department is a new row in `VISITS`, so `VISITS` is the patient history. The next time the same person comes in, staff see what happened before and can treat them more accurately.
 
@@ -56,10 +56,9 @@ Abbreviations: **PK** primary key, **FK** foreign key, **NN** NOT NULL, **UQ** U
 | `added_by` | INT | FK → `STAFF.staff_id`, NN | Staff member who started the visit |
 | `code` | CHAR(3) | NN, CHECK 3 capital letters (A–Z), indexed | Code the patient uses to register and to see their wait |
 | `pain_level` | SMALLINT | NULL allowed, CHECK 0–10 | Pain the patient reported (0 = no pain). NULL until the patient registers |
-| `status` | VARCHAR(10) | NN, DEFAULT 'waiting', CHECK 'waiting' / 'treated' / 'left' | Where the visit is: in the queue, treated, or left without being seen |
-| `arrival_time` | TIMESTAMPTZ | NN, DEFAULT NOW() | When staff added the visit; the wait is measured from here |
-| `registered_at` | TIMESTAMPTZ | NULL allowed | When the patient registered with the code |
-| `closed_at` | TIMESTAMPTZ | NULL allowed | When staff marked the visit treated or left |
+| `status` | VARCHAR(11) | NN, DEFAULT 'active', CHECK 'active' / 'in_progress' / 'inactive' | Current workflow state; advances from active to in_progress to inactive |
+| `registered_at` | TIMESTAMPTZ | NN, DEFAULT NOW() | When the visit was registered; the wait is measured from here |
+| `closed_at` | TIMESTAMPTZ | NULL allowed | Stays NULL while the visit is open; set when the visit is marked inactive |
 | `treatment_notes` | TEXT | NULL allowed | What was found and done; shown on the person's next visit |
 
 ### PRIORITIES
@@ -126,9 +125,9 @@ In every 1 : N relationship, the primary key of the "one" side is the foreign ke
 
 - **Person and visit are separate tables.** Name, date of birth, health card number and allergies don't change between visits, so they are stored once. If they were in the visits table, they would be copied on every visit and could get out of sync. Keeping every visit in `VISITS` instead of deleting it is what gives the patient history.
 - **Health card number is UNIQUE but can be NULL.** It is the most reliable way to recognise a returning patient, so no two people can have the same one. Some people don't have a card, so it is optional; PostgreSQL allows many NULLs in a UNIQUE column. Without a card, staff search by name and date of birth.
-- **The 3-letter code is not UNIQUE.** There are only 17,576 codes, and they are reused across visits over time. The app makes sure no two *waiting* visits share a code. The column is indexed so the lookup is fast.
+- **The 3-letter code is not UNIQUE.** There are only 17,576 codes, and they are reused across visits over time. The app makes sure no two *active* visits share a code. The column is indexed so the lookup is fast.
 - **CTAS levels and injury types are lookup tables**, not free text. That keeps names and target times in one place, and a foreign key stops a visit from getting a level that doesn't exist.
-- **Values that can be calculated are not stored** (derived attributes): age (from `date_of_birth`), time waited (now minus `arrival_time`), whether a visit is over target (time waited compared with `target_minutes`), and the queue position.
+- **Values that can be calculated are not stored** (derived attributes): age (from `date_of_birth`), time waited (now minus `registered_at`), whether a visit is over target (time waited compared with `target_minutes`), and the queue position.
 - **`LEVEL_CHANGES` keeps an audit trail.** Changing a patient's priority affects their care, so the app records who changed it and when.
 - **Privacy.** Health card numbers, allergies and medical notes are personal health information. Only signed-in staff can see them; the patient page only uses the code and the visit's own wait. Staff passwords are stored as hashes.
 - **PostgreSQL types.** IDs are `SERIAL` (an auto-numbered integer). `status` and `role` are `VARCHAR` with a `CHECK` list instead of a separate ENUM type, so the allowed values are visible in the table itself. Times are `TIMESTAMPTZ` (with time zone), so waits come out right even if the database server runs in another time zone.
@@ -137,29 +136,29 @@ In every 1 : N relationship, the primary key of the "one" side is the foreign ke
 
 ## 5. How the app uses the tables
 
-The staff queue: waiting visits, CTAS 1 first, then the visits that have used the largest share of their target time.
+The staff queue: active visits, CTAS 1 first, then the visits that have used the largest share of their target time.
 
 ```sql
 SELECT v.code, p.full_name, v.ctas_level, pr.name,
-       ROUND(EXTRACT(EPOCH FROM NOW() - v.arrival_time) / 60) AS minutes_waited
+       ROUND(EXTRACT(EPOCH FROM NOW() - v.registered_at) / 60) AS minutes_waited
 FROM VISITS v
 JOIN PATIENTS p ON p.patient_id = v.patient_id
 JOIN PRIORITIES pr ON pr.ctas_level = v.ctas_level
-WHERE v.status = 'waiting'
+WHERE v.status = 'active'
 ORDER BY v.ctas_level = 1 DESC,
-         EXTRACT(EPOCH FROM NOW() - v.arrival_time) / 60 / NULLIF(pr.target_minutes, 0) DESC,
-         v.arrival_time;
+         EXTRACT(EPOCH FROM NOW() - v.registered_at) / 60 / NULLIF(pr.target_minutes, 0) DESC,
+         v.registered_at;
 ```
 
 A returning patient's history, found by health card number:
 
 ```sql
-SELECT v.arrival_time, pr.name AS ctas_level, v.status, v.treatment_notes
+SELECT v.registered_at, pr.name AS ctas_level, v.status, v.treatment_notes
 FROM VISITS v
 JOIN PATIENTS p ON p.patient_id = v.patient_id
 JOIN PRIORITIES pr ON pr.ctas_level = v.ctas_level
 WHERE p.health_card_number = '1000000002AA'
-ORDER BY v.arrival_time DESC;
+ORDER BY v.registered_at DESC;
 ```
 
-With the sample data in `schema.sql`, the first query returns the five waiting visits in the same order as the app's queue mock-up, and the second shows Sam Patel's visit today plus his earlier visit in September.
+With the sample data in `schema.sql`, the first query returns the five active visits in the same order as the app's queue mock-up, and the second shows Sam Patel's visit today plus his earlier visit in September.
