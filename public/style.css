@@ -1,107 +1,108 @@
-/* Shared base styles */
 /* ==========================================================================
-   TRIAGE — Emergency department check-in & staff workspace
-   styles.css
+   TRIAGE — styles.css
 
-   Screens covered
-     Staff:   sign in · patient queue · dashboard
-     Patient: register · symptoms · your wait · you're being seen
+   HOW THIS FILE WORKS
+   Most things are styled by HTML ELEMENT, not by class. If you write
+   <button>, <input>, <table>, <h1> or <article>, it already looks right.
+   Classes are only used for small variations (a different button colour,
+   a CTAS level, a row layout).
 
-   Add this to the <head> of every page:
-     <meta name="viewport" content="width=device-width, initial-scale=1">
-     <link rel="preconnect" href="https://fonts.googleapis.com">
-     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-     <link rel="stylesheet" href="styles.css">
-
-   CTAS BADGES (always include the level number AND the name as text,
-   so colour is never the only signal):
-     <span class="ctas-badge ctas-1">1 · Resuscitation</span>
-     <span class="ctas-badge ctas-2">2 · Emergent</span>
-     <span class="ctas-badge ctas-3">3 · Urgent</span>
-     <span class="ctas-badge ctas-4">4 · Less urgent</span>
-     <span class="ctas-badge ctas-5">5 · Non-urgent</span>
+   To change the look of the whole app, edit the variables in section 1.
+   To add a new page, use normal HTML elements and it will match.
+   Sections 6 and 7 are optional: delete any block you don't use.
 
    CONTENTS
-     1. Design tokens
-     2. Reset & base
-     3. Accessibility helpers
-     4. CTAS level system (badges, text, picker)
-     5. Buttons
-     6. Forms
-     7. Cards & callouts
-     8. App header & navigation (staff)
-     9. Page layout (staff)
-    10. Staff sign in
-    11. Patient screens (mobile)
-    12. Queue page
-    13. Tables
-    14. Dashboard
-    15. Responsive
-    16. Motion, high contrast, print
+     1. Variables (colours, fonts, sizes)
+     2. CTAS levels and badges
+     3. Base elements (body, headings, links, text)
+     4. Page structure (header, main, article, aside)
+     5. Forms and buttons
+     6. Tables and progress bars
+     7. Small extras (optional)
+     8. Layout helpers
+     9. Small screens
    ========================================================================== */
 
 
 /* ==========================================================================
-   1. DESIGN TOKENS
+   1. VARIABLES
+   Change a value here and it changes everywhere it is used.
    ========================================================================== */
 :root {
-  color-scheme: dark;
+  color-scheme: dark;          /* makes built-in controls match the dark theme */
 
-  /* Surfaces */
-  --bg: #0a1119;
-  --surface: #121f2b;
-  --surface-raised: #1a2a38;
-  --surface-selected: #163a33;
-  --row-highlight: #15282f;
-
-  /* Lines */
+  /* Colours */
+  --bg: #0a1119;               /* page background */
+  --surface: #121f2b;          /* cards, header, tables */
+  --surface-2: #1a2a38;        /* raised parts inside cards */
   --border: #223446;
   --border-strong: #2e4358;
-
-  /* Text */
   --text: #f1f5f9;
   --text-muted: #9aaabb;
-  --text-faint: #71839a;
-
-  /* Brand / accent (mint) */
-  --accent: #64dfc5;
-  --accent-hover: #80e9d3;
-  --accent-ink: #062a22;        /* text on top of --accent */
-  --accent-soft: #123a34;
-  --accent-ring: #2d6b5e;
-
-  /* Success button ("Treated") */
-  --success-bg: #174a40;
-  --success-bg-hover: #1d5b4d;
-  --success-fg: #c6f5e8;
-
-  /* Warning / "over target" (amber) */
+  --accent: #64dfc5;           /* mint: buttons, links, highlights */
+  --accent-dark: #062a22;      /* text that sits on top of the accent */
+  --accent-soft: #163a33;      /* selected items */
+  --warn: #ffc58a;             /* amber: over target, warnings */
   --warn-bg: #332a20;
   --warn-border: #6b5431;
   --warn-title: #fbd99b;
-  --warn-text: #e6d9c5;
-  --over: #ffc58a;
 
-  /* Status text */
-  --ok: #64dfc5;
+  /* Font: these are already installed on the computer, so nothing to download.
+     The browser uses the first one it finds:
+       system-ui / -apple-system  -> the system font on Mac, iPhone, Windows, Linux
+       "Segoe UI"                 -> Windows
+       Roboto                     -> Android, Chromebook
+       Arial                      -> works almost everywhere */
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 
-  /* Type */
-  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-
-  /* Shape & spacing */
-  --radius-sm: 8px;
-  --radius-md: 12px;
+  /* Sizes */
+  --radius: 12px;
   --radius-lg: 16px;
-  --radius-pill: 999px;
-  --header-h: 76px;
-  --page-pad: 32px;
-  --page-max: 1440px;
+  --gap: 20px;                                  /* space between stacked items */
+  --page-pad: clamp(16px, 4vw, 32px);           /* page side padding */
 }
 
 
 /* ==========================================================================
-   2. RESET & BASE
+   2. CTAS LEVELS AND BADGES
+
+   Add one of the five level classes to an element and it gets that level's
+   colours. The text always says the level, so colour is never the only clue.
+
+     <span class="badge ctas-1">1 · Resuscitation</span>
+     <span class="badge ctas-2">2 · Emergent</span>
+     <span class="badge ctas-3">3 · Urgent</span>
+     <span class="badge ctas-4">4 · Less urgent</span>
+     <span class="badge ctas-5">5 · Non-urgent</span>
+
+   In JavaScript:  `<span class="badge ctas-${patient.level}">…</span>`
+   ========================================================================== */
+.ctas-1 { --lvl-bg: #44202e; --lvl-fg: #ffb3c1; --lvl-border: #a04560; }
+.ctas-2 { --lvl-bg: #3b202c; --lvl-fg: #ffa6b8; --lvl-border: #5f2c3f; }
+.ctas-3 { --lvl-bg: #3a2b1f; --lvl-fg: #ffc88c; --lvl-border: #6e5030; }
+.ctas-4 { --lvl-bg: #393220; --lvl-fg: #f6dd8e; --lvl-border: #6b5e2e; }
+.ctas-5 { --lvl-bg: #1f3a2b; --lvl-fg: #a9dfb2; --lvl-border: #2f6a47; }
+
+.badge {
+  display: inline-block;
+  padding: 4px 12px;
+  background: var(--lvl-bg, var(--surface-2));
+  color: var(--lvl-fg, var(--text));
+  border: 1px solid var(--lvl-border, var(--border-strong));
+  border-radius: 8px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Coloured text only, no box (summary card titles, legend) */
+.ctas-text {
+  color: var(--lvl-fg, var(--text));
+  font-weight: 600;
+}
+
+
+/* ==========================================================================
+   3. BASE ELEMENTS
    ========================================================================== */
 *,
 *::before,
@@ -109,856 +110,317 @@
   box-sizing: border-box;
 }
 
-html {
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
-}
-
 body {
   margin: 0;
   min-height: 100vh;
-  min-height: 100dvh;
   background: var(--bg);
   color: var(--text);
   font-family: var(--font);
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
 }
 
-h1, h2, h3, h4, p, ul, ol, figure {
+h1, h2, h3, p {
   margin: 0;
 }
 
-ul, ol {
-  padding: 0;
-  list-style: none;
-}
+h1 { font-size: 2rem;     line-height: 1.15; font-weight: 700; }
+h2 { font-size: 1.5rem;   line-height: 1.2;  font-weight: 700; }
+h3 { font-size: 1.125rem; line-height: 1.3;  font-weight: 600; }
 
-img, svg {
-  display: block;
-  max-width: 100%;
-}
-
-button, input, select, textarea {
-  font: inherit;
-  color: inherit;
-}
-
-button {
-  cursor: pointer;
+/* A paragraph right after a big heading is its subtitle */
+h1 + p,
+h2 + p {
+  margin-top: 6px;
+  color: var(--text-muted);
 }
 
 a {
   color: var(--accent);
-  text-decoration: none;
 }
 
-a:hover {
-  color: var(--accent-hover);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+small {
+  color: var(--text-muted);
 }
 
-h1 { font-size: 32px; line-height: 1.15; font-weight: 700; letter-spacing: -0.01em; }
-h2 { font-size: 24px; line-height: 1.2;  font-weight: 700; letter-spacing: -0.005em; }
-h3 { font-size: 18px; line-height: 1.3;  font-weight: 600; }
+/* <code>QXT</code> is used for patient codes */
+code {
+  font-family: inherit;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+}
 
-.text-muted { color: var(--text-muted); }
-.text-faint { color: var(--text-faint); }
-.text-accent { color: var(--accent); }
-.text-over { color: var(--over); }
-.text-center { text-align: center; }
+img, svg, canvas {
+  max-width: 100%;
+}
 
-
-/* ==========================================================================
-   3. ACCESSIBILITY HELPERS
-   ========================================================================== */
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-.visually-hidden {
-  position: absolute !important;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
+
+/* ==========================================================================
+   4. PAGE STRUCTURE
+   Typical page:
+     <body>
+       <header> logo, nav, sign out </header>
+       <main>
+         <article> a card </article>
+         <aside> a warning box </aside>
+       </main>
+     </body>
+   ========================================================================== */
+
+/* --- Top bar (only the header that is directly inside <body>) ------------ */
+body > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  min-height: 72px;
+  padding: 0 var(--page-pad);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+body > header small {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Logo: <a class="brand" href="index.html">Triage</a> */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text);
+  font-size: 1.5rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.brand::before {
+  content: "+";
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--accent-dark);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Navigation links in the top bar.
+   Mark the current page with aria-current="page" */
+body > header nav {
+  display: flex;
+  align-self: stretch;
+  margin: 0 auto;
+}
+
+body > header nav a {
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  border-bottom: 3px solid transparent;
+  color: var(--text-muted);
+  font-size: 1.1rem;
+  text-decoration: none;
+}
+
+body > header nav a:hover {
+  color: var(--text);
+}
+
+body > header nav a[aria-current="page"] {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+/* --- Main content area ---------------------------------------------------- */
+main {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 32px var(--page-pad) 48px;
+}
+
+main.narrow {                 /* sign-in page */
+  max-width: 584px;
+  padding-top: 8vh;
+}
+
+main.phone {                  /* patient screens */
+  max-width: 544px;
+}
+
+/* Everything inside these gets even vertical spacing automatically */
+main > * + *,
+article > * + *,
+aside > * + *,
+section > * + * {
+  margin-top: var(--gap);
+}
+
+/* --- Card ----------------------------------------------------------------- */
+article {
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+article h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+main.narrow article {
+  padding: 40px;
+}
+
+/* A header inside a card holds its title; give the next thing more room */
+article > header {
+  display: grid;
+  gap: 12px;
+}
+
+article > header + * {
+  margin-top: 28px;
+}
+
+article > header .brand {
+  margin-bottom: 12px;
+}
+
+/* --- Warning box (amber). Add class="info" for a plain grey one ----------- */
+aside {
+  padding: 16px 20px;
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-border);
+  border-radius: 14px;
+  color: #e6d9c5;
+}
+
+aside h3 {
+  margin-bottom: 4px;
+  color: var(--warn-title);
+  font-size: 1.1rem;
+}
+
+aside.info {
+  background: var(--surface);
+  border-color: transparent;
+  color: var(--text-muted);
+}
+
+aside.info h3 {
+  color: var(--text);
+}
+
+footer {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+
+/* ==========================================================================
+   5. FORMS AND BUTTONS
+   Wrap each input in its own <label> and it lines up on its own:
+     <form>
+       <label>Staff email <input type="email" name="email"></label>
+       <button>Sign in</button>
+     </form>
+   ========================================================================== */
+form {
+  display: grid;
+  gap: var(--gap);
+}
+
+form.row {                    /* a form laid out in a row (add patient) */
+  align-items: flex-end;
+}
+
+fieldset {
+  min-width: 0;
+  margin: 0;
   padding: 0;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
   border: 0;
 }
 
-.skip-link {
-  position: absolute;
-  left: 16px;
-  top: -64px;
-  z-index: 100;
-  padding: 10px 16px;
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-weight: 600;
-  border-radius: var(--radius-sm);
-}
-
-.skip-link:focus {
-  top: 16px;
-}
-
-[hidden] {
-  display: none !important;
-}
-
-
-/* ==========================================================================
-   4. CTAS LEVEL SYSTEM
-   Put .ctas-1 … .ctas-5 on any element (or data-ctas="1"…"5").
-   Each level sets four variables that the badge, text, bar and picker reuse.
-   ========================================================================== */
-.ctas-1, [data-ctas="1"] {
-  --lvl-bg: #44202e;
-  --lvl-fg: #ffb3c1;
-  --lvl-border: #a04560;      /* strongest border = most urgent */
-  --lvl-solid: #ffb3c1;
-}
-
-.ctas-2, [data-ctas="2"] {
-  --lvl-bg: #3b202c;
-  --lvl-fg: #ffa6b8;
-  --lvl-border: #5f2c3f;
-  --lvl-solid: #ffa6b8;
-}
-
-.ctas-3, [data-ctas="3"] {
-  --lvl-bg: #3a2b1f;
-  --lvl-fg: #ffc88c;
-  --lvl-border: #6e5030;
-  --lvl-solid: #ffc88c;
-}
-
-.ctas-4, [data-ctas="4"] {
-  --lvl-bg: #393220;
-  --lvl-fg: #f6dd8e;
-  --lvl-border: #6b5e2e;
-  --lvl-solid: #f6dd8e;
-}
-
-.ctas-5, [data-ctas="5"] {
-  --lvl-bg: #1f3a2b;
-  --lvl-fg: #a9dfb2;
-  --lvl-border: #2f6a47;
-  --lvl-solid: #a9dfb2;
-}
-
-/* --- Badge: always contains text such as "3 · Urgent" -------------------- */
-.ctas-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  background: var(--lvl-bg, var(--surface-raised));
-  color: var(--lvl-fg, var(--text));
-  border: 1px solid var(--lvl-border, var(--border-strong));
-  border-radius: var(--radius-sm);
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.3;
-  white-space: nowrap;
-}
-
-/* Stretch to fill a table cell, as in the queue table */
-.ctas-badge--block {
-  display: flex;
-  width: 100%;
-}
-
-/* Smaller variant for dense lists */
-.ctas-badge--sm {
-  padding: 4px 10px;
-  font-size: 14px;
-}
-
-/* Coloured label with no background, e.g. summary cards and bar chart rows */
-.ctas-text {
-  color: var(--lvl-fg, var(--text));
-  font-weight: 600;
-}
-
-/* --- Level picker: five square buttons, 1 = most urgent ------------------ */
-.ctas-picker {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.ctas-picker__btn {
-  display: inline-grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
+legend {
   padding: 0;
-  background: var(--bg);
-  color: var(--lvl-fg, var(--text));
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  font-size: 17px;
+  margin-bottom: 12px;
+  font-size: 1.25rem;
   font-weight: 600;
-  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
 }
 
-.ctas-picker__btn:hover {
-  border-color: var(--lvl-fg, var(--accent));
-  background: var(--lvl-bg, var(--surface-raised));
-}
-
-/* Selected state: use aria-pressed="true" or .is-selected */
-.ctas-picker__btn[aria-pressed="true"],
-.ctas-picker__btn.is-selected {
-  background: var(--lvl-solid);
-  border-color: var(--lvl-solid);
-  color: #1a1208;
-}
-
-/* Larger buttons for the "Awaiting triage" table */
-.ctas-picker--table .ctas-picker__btn {
-  width: 44px;
-  height: 44px;
-}
-
-
-/* ==========================================================================
-   5. BUTTONS
-   ========================================================================== */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+label {
+  display: grid;
   gap: 8px;
-  min-height: 44px;
-  padding: 0 20px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  background: transparent;
-  font-size: 16px;
   font-weight: 600;
-  line-height: 1;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
 }
 
-.btn:hover {
-  text-decoration: none;
-}
-
-.btn:disabled,
-.btn[aria-disabled="true"] {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-/* Mint — main action */
-.btn--primary {
-  background: var(--accent);
-  color: var(--accent-ink);
-}
-
-.btn--primary:hover:not(:disabled) {
-  background: var(--accent-hover);
-  color: var(--accent-ink);
-}
-
-/* Filled dark — "Copy code" */
-.btn--secondary {
-  background: var(--surface-raised);
-  color: var(--accent);
-  border-color: var(--border);
-}
-
-.btn--secondary:hover:not(:disabled) {
-  background: #213446;
-  color: var(--accent-hover);
-}
-
-/* Outlined — "Sign out", "Left" */
-.btn--outline {
-  background: transparent;
-  color: var(--text-muted);
-  border-color: var(--border-strong);
-}
-
-.btn--outline:hover:not(:disabled) {
-  color: var(--text);
-  border-color: var(--text-faint);
-  background: rgba(255, 255, 255, 0.03);
-}
-
-/* Green — "Treated" */
-.btn--success {
-  background: var(--success-bg);
-  color: var(--success-fg);
-}
-
-.btn--success:hover:not(:disabled) {
-  background: var(--success-bg-hover);
-}
-
-.btn--sm {
-  min-height: 36px;
-  padding: 0 16px;
-  font-size: 15px;
-  border-radius: 10px;
-}
-
-.btn--lg {
-  min-height: 52px;
-  font-size: 17px;
-  border-radius: 14px;
-}
-
-.btn--block {
-  display: flex;
-  width: 100%;
-}
-
-
-/* ==========================================================================
-   6. FORMS
-   ========================================================================== */
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.field + .field {
-  margin-top: 18px;
-}
-
-.label {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--text);
-}
-
-.input {
+/* Text boxes (everything except checkboxes, radios and sliders) */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select,
+textarea {
   width: 100%;
   min-height: 48px;
   padding: 0 16px;
   background: var(--bg);
   color: var(--text);
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  font-size: 16px;
-  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+  border-radius: var(--radius);
+  font: inherit;
+  font-weight: 400;
 }
 
-.input::placeholder {
-  color: var(--text-faint);
+textarea {
+  padding: 12px 16px;
 }
 
-.input:hover {
-  border-color: var(--text-faint);
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-muted);
 }
 
-.input:focus {
-  outline: none;
+input:focus,
+select:focus,
+textarea:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(100, 223, 197, 0.25);
 }
 
-/* Code entry: three big capital letters */
-.input--code {
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
+/* Checkboxes, radio buttons and sliders use the accent colour automatically */
+input[type="checkbox"],
+input[type="radio"],
+input[type="range"] {
+  accent-color: var(--accent);
 }
 
-/* Validation */
-.input[aria-invalid="true"] {
-  border-color: var(--over);
+input[type="checkbox"],
+input[type="radio"] {
+  width: 20px;
+  height: 20px;
+  margin: 0;
 }
 
-.field__hint {
-  font-size: 14px;
-  color: var(--text-muted);
-}
-
-.field__error {
-  font-size: 14px;
-  color: var(--over);
-}
-
-.form-note {
-  margin-top: 12px;
-  font-size: 15px;
-  color: var(--text-muted);
-  text-align: center;
-}
-
-
-/* ==========================================================================
-   7. CARDS & CALLOUTS
-   ========================================================================== */
-.card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: 20px;
-}
-
-.card--plain {
-  border-color: transparent;
-}
-
-.card__title {
-  font-size: 20px;
-  font-weight: 600;
-  margin-bottom: 20px;
-}
-
-.callout {
-  padding: 16px 18px;
-  border-radius: 14px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-}
-
-.callout__title {
-  font-size: 18px;
-  font-weight: 600;
-  margin-bottom: 4px;
-}
-
-.callout__text {
-  font-size: 16px;
-  color: var(--text-muted);
-}
-
-.callout--warning {
-  background: var(--warn-bg);
-  border-color: var(--warn-border);
-}
-
-.callout--warning .callout__title {
-  color: var(--warn-title);
-}
-
-.callout--warning .callout__text {
-  color: var(--warn-text);
-}
-
-/* Borderless info card, e.g. "A guide, not a guarantee" */
-.callout--info {
-  border-color: transparent;
-}
-
-.callout--info .callout__title {
-  color: var(--text);
-}
-
-
-/* ==========================================================================
-   8. APP HEADER & NAVIGATION (staff)
-   ========================================================================== */
-.app-header {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  display: flex;
-  align-items: stretch;
-  gap: 24px;
-  min-height: var(--header-h);
-  padding: 0 var(--page-pad);
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
-}
-
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  align-self: center;
-  color: var(--text);
-  text-decoration: none;
-}
-
-.brand:hover {
-  color: var(--text);
-  text-decoration: none;
-}
-
-.brand__mark {
-  position: relative;
-  flex: none;
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  background: var(--accent);
-}
-
-/* Plus sign drawn in CSS, so no image file is needed */
-.brand__mark::before,
-.brand__mark::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  background: var(--accent-ink);
-  border-radius: 2px;
-}
-
-.brand__mark::before { width: 14px; height: 3px; }
-.brand__mark::after  { width: 3px;  height: 14px; }
-
-.brand__name {
-  font-size: 24px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-.app-header__tag {
-  align-self: center;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-
-/* Queue / Dashboard tabs sit in the middle */
-.app-nav {
-  display: flex;
-  align-items: stretch;
-  gap: 8px;
-  margin: 0 auto;
-}
-
-.app-nav__link {
-  display: flex;
-  align-items: center;
-  padding: 0 24px;
-  color: var(--text-muted);
-  font-size: 18px;
-  font-weight: 500;
-  border-bottom: 3px solid transparent;
-  text-decoration: none;
-  transition: color 0.12s ease;
-}
-
-.app-nav__link:hover {
-  color: var(--text);
-  text-decoration: none;
-}
-
-.app-nav__link[aria-current="page"],
-.app-nav__link.is-active {
-  color: var(--accent);
-  border-bottom-color: var(--accent);
-}
-
-.app-header__user {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  color: var(--text-muted);
-  font-size: 16px;
-}
-
-/* Header with only a logo (sign-in screen) */
-.app-header--simple {
-  position: static;
-}
-
-
-/* ==========================================================================
-   9. PAGE LAYOUT (staff)
-   ========================================================================== */
-.page {
+input[type="range"] {
   width: 100%;
-  max-width: var(--page-max);
-  margin: 0 auto;
-  padding: 32px var(--page-pad) 48px;
+  margin: 8px 0;
 }
 
-.page-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 8px 24px;
-  margin-bottom: 28px;
-}
-
-.page-title {
-  font-size: 34px;
-  font-weight: 700;
-  letter-spacing: -0.015em;
-  line-height: 1.15;
-}
-
-.page-subtitle {
-  margin-top: 6px;
-  font-size: 17px;
-  color: var(--text-muted);
-}
-
-/* "● Live · Updated just now" */
-.live-indicator {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding-top: 10px;
-  font-size: 16px;
-  font-weight: 500;
-  color: var(--accent);
-}
-
-.live-indicator::before {
-  content: "";
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--accent);
-  animation: live-pulse 2.4s ease-out infinite;
-}
-
-@keyframes live-pulse {
-  0%   { box-shadow: 0 0 0 0 rgba(100, 223, 197, 0.55); }
-  70%  { box-shadow: 0 0 0 8px rgba(100, 223, 197, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(100, 223, 197, 0); }
-}
-
-.section {
-  margin-top: 36px;
-}
-
-.section__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px 24px;
-  margin-bottom: 16px;
-}
-
-.section__title {
-  font-size: 28px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
-
-.section__hint {
-  font-size: 15px;
-  color: var(--text-muted);
-}
-
-
-/* ==========================================================================
-   10. STAFF SIGN IN
-   ========================================================================== */
-.auth-wrap {
-  display: grid;
-  place-items: center;
-  min-height: calc(100vh - var(--header-h));
-  min-height: calc(100dvh - var(--header-h));
-  padding: 32px 16px;
-}
-
-.auth-card {
-  width: 100%;
-  max-width: 520px;
-  padding: 40px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-}
-
-.auth-card .brand {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 36px;
-}
-
-.auth-card .brand__name {
-  font-size: 22px;
-}
-
-.auth-card__title {
-  font-size: 32px;
-  font-weight: 700;
-  text-align: center;
-}
-
-.auth-card__sub {
-  margin: 8px 0 32px;
-  text-align: center;
-  color: var(--text-muted);
-}
-
-.auth-card .input {
-  min-height: 52px;
-}
-
-.auth-card .btn {
-  margin-top: 36px;
-}
-
-.auth-card__foot {
-  margin-top: 24px;
-  text-align: center;
-  font-size: 15px;
-  color: var(--text-muted);
-}
-
-
-/* ==========================================================================
-   11. PATIENT SCREENS (mobile-first, single column)
-   ========================================================================== */
-.mobile-shell {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  max-width: 480px;
-  min-height: 100vh;
-  min-height: 100dvh;
-  margin: 0 auto;
-  padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
-}
-
-.mobile-shell .brand {
-  margin: 12px 0 28px;
-}
-
-.mobile-shell .brand__name {
-  font-size: 22px;
-}
-
-/* Small label above the heading: "EMERGENCY DEPARTMENT" */
-.eyebrow {
-  margin-bottom: 8px;
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  color: var(--accent);
-}
-
-.screen-title {
-  font-size: 30px;
-  line-height: 1.15;
-  font-weight: 700;
-  letter-spacing: -0.015em;
-}
-
-.screen-sub {
-  margin-top: 12px;
-  font-size: 17px;
-  color: var(--text-muted);
-}
-
-.screen-body {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  margin-top: 28px;
-}
-
-/* Pushes the last item (sign out / staff link) to the bottom */
-.screen-footer {
-  margin-top: auto;
-  padding-top: 32px;
-  text-align: center;
-}
-
-.staff-link {
-  display: inline-block;
-  padding: 12px;
-  font-size: 18px;
-  font-weight: 500;
-  color: var(--accent);
-}
-
-/* --- Signed-in patient card: name + code chip ---------------------------- */
-.identity-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 18px 20px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-}
-
-.identity-card__name {
-  font-size: 22px;
-  font-weight: 600;
-}
-
-.identity-card__meta {
-  margin-top: 2px;
-  font-size: 16px;
-  color: var(--text-muted);
-}
-
-.code-chip {
-  padding: 12px 20px;
-  background: #1a2f3c;
-  color: var(--accent);
-  border-radius: var(--radius-md);
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-}
-
-/* --- Question blocks ----------------------------------------------------- */
-.question {
-  margin-top: 8px;
-}
-
-.question__head {
-  display: flex;
-  align-items: baseline;
-  gap: 16px;
-  margin-bottom: 16px;
-}
-
-.question__num {
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--accent);
-}
-
-.question__title {
-  font-size: 24px;
-  font-weight: 600;
-  line-height: 1.2;
-}
-
-.question__hint {
-  margin-top: 4px;
-  font-size: 17px;
-  color: var(--text-muted);
-}
-
-/* --- Injury checkboxes (two-column tap targets) ---------------------------
-   <label class="symptom">
-     <input class="symptom__input" type="checkbox" name="injury" value="Head">
-     <span class="symptom__box" aria-hidden="true"></span>
-     <span class="symptom__text">Head</span>
-   </label>
-------------------------------------------------------------------------- */
-.symptom-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.symptom {
-  position: relative;
+/* A label that holds a checkbox or radio becomes a tappable box.
+   (uses :has(), which works in current Chrome, Edge, Safari and Firefox) */
+label:has(input[type="checkbox"]),
+label:has(input[type="radio"]) {
   display: flex;
   align-items: center;
   gap: 14px;
@@ -966,1007 +428,337 @@ h3 { font-size: 18px; line-height: 1.3;  font-weight: 600; }
   padding: 0 16px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  font-size: 17px;
+  border-radius: var(--radius);
+  font-weight: 400;
   cursor: pointer;
-  transition: background-color 0.12s ease, border-color 0.12s ease;
 }
 
-.symptom:hover {
+label:has(input[type="checkbox"]:checked),
+label:has(input[type="radio"]:checked) {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+/* --- Buttons: a plain <button> is the main (mint) button ------------------ */
+button {
+  min-height: 44px;
+  padding: 0 20px;
+  background: var(--accent);
+  color: var(--accent-dark);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Variations: <button class="outline">Left</button> */
+button.secondary {            /* Copy code */
+  background: var(--surface-2);
+  color: var(--accent);
+  border-color: var(--border);
+}
+
+button.outline {              /* Sign out, Left */
+  background: transparent;
+  color: var(--text-muted);
   border-color: var(--border-strong);
 }
 
-.symptom__input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
+button.outline:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--text-muted);
 }
 
-.symptom__box {
-  position: relative;
-  flex: none;
-  width: 20px;
-  height: 20px;
-  border: 1.5px solid var(--text-muted);
-  border-radius: 5px;
+button.success {              /* Treated */
+  background: #174a40;
+  color: #c6f5e8;
+}
+
+button.small { min-height: 36px; padding: 0 16px; font-size: 0.95rem; }
+button.large { min-height: 52px; font-size: 1.05rem; }
+button.full  { width: 100%; }
+
+/* Level picker: <button class="level ctas-3" aria-pressed="false">3</button>
+   Set aria-pressed="true" on the chosen one. */
+button.level {
+  width: 44px;
+  padding: 0;
+  background: var(--bg);
+  color: var(--lvl-fg, var(--text));
+  border-color: var(--border-strong);
+}
+
+button.level[aria-pressed="true"] {
+  background: var(--lvl-fg);
+  border-color: var(--lvl-fg);
+  color: #1a1208;
+}
+
+/* Filter tabs: <button class="tab" aria-pressed="true">All patients</button> */
+button.tab {
+  padding: 0 22px;
   background: transparent;
+  color: var(--text-muted);
 }
 
-/* Check mark */
-.symptom__box::after {
-  content: "";
-  position: absolute;
-  left: 5px;
-  top: 1px;
-  width: 6px;
-  height: 11px;
-  border-right: 2.5px solid var(--accent-ink);
-  border-bottom: 2.5px solid var(--accent-ink);
-  transform: rotate(40deg) scale(0);
-  transition: transform 0.12s ease;
-}
-
-.symptom__input:checked + .symptom__box {
-  background: var(--accent);
-  border-color: var(--accent);
-}
-
-.symptom__input:checked + .symptom__box::after {
-  transform: rotate(40deg) scale(1);
-}
-
-.symptom:has(.symptom__input:checked) {
-  background: var(--surface-selected);
-  border-color: var(--accent);
-}
-
-.symptom:has(.symptom__input:focus-visible) {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-/* --- Pain slider ----------------------------------------------------------
-   Update --fill from JavaScript so the track fills up to the thumb:
-     slider.style.setProperty('--fill', (slider.value / slider.max * 100) + '%');
-------------------------------------------------------------------------- */
-.pain-card {
-  padding: 20px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-}
-
-.pain-card__readout {
-  display: flex;
-  align-items: baseline;
-  gap: 24px;
-  margin-bottom: 14px;
-}
-
-.pain-card__value {
-  font-size: 44px;
-  line-height: 1;
-  font-weight: 700;
-}
-
-.pain-card__label {
-  font-size: 22px;
-  font-weight: 500;
+button.tab[aria-pressed="true"] {
+  background: var(--accent-soft);
   color: var(--accent);
 }
 
-.pain-card__scale {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 12px;
-  font-size: 15px;
-  color: var(--text-muted);
-}
 
-.slider {
-  --fill: 0%;
-  -webkit-appearance: none;
-  appearance: none;
-  display: block;
+/* ==========================================================================
+   6. TABLES AND PROGRESS BARS
+   ========================================================================== */
+table {
   width: 100%;
-  height: 28px;
-  margin: 0;
-  background: transparent;
-  cursor: pointer;
-}
-
-.slider:focus {
-  outline: none;
-}
-
-.slider::-webkit-slider-runnable-track {
-  height: 6px;
-  border-radius: var(--radius-pill);
-  background: linear-gradient(to right, var(--accent) var(--fill), var(--border-strong) var(--fill));
-}
-
-.slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 24px;
-  height: 24px;
-  margin-top: -9px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 0 4px rgba(100, 223, 197, 0.18);
-}
-
-.slider::-moz-range-track {
-  height: 6px;
-  border-radius: var(--radius-pill);
-  background: var(--border-strong);
-}
-
-.slider::-moz-range-progress {
-  height: 6px;
-  border-radius: var(--radius-pill);
-  background: var(--accent);
-}
-
-.slider::-moz-range-thumb {
-  width: 24px;
-  height: 24px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 0 4px rgba(100, 223, 197, 0.18);
-}
-
-.slider:focus-visible::-webkit-slider-thumb {
-  box-shadow: 0 0 0 4px var(--bg), 0 0 0 6px var(--accent);
-}
-
-.slider:focus-visible::-moz-range-thumb {
-  box-shadow: 0 0 0 4px var(--bg), 0 0 0 6px var(--accent);
-}
-
-/* --- "Your estimated wait" card ------------------------------------------ */
-.wait-card {
-  padding: 28px 20px 20px;
+  border-collapse: separate;
+  border-spacing: 0;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 24px;
-  text-align: center;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
 }
 
-.wait-card__label {
-  margin-bottom: 24px;
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+th,
+td {
+  padding: 16px;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--border);
+}
+
+th {
   color: var(--text-muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
-.wait-ring {
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+tr.highlight {                /* the row to draw attention to */
+  background: #15282f;
+}
+
+td small {                    /* "Over target by 15 min" under a badge */
+  display: block;
+  margin-top: 6px;
+}
+
+td code {                     /* patient codes in tables are quiet */
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+/* Progress bars: <progress class="ctas-3" value="1" max="2"></progress>
+   The class is optional; without it the bar is mint. */
+progress {
+  width: 100%;
+  height: 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--bg);
+  overflow: hidden;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+progress::-webkit-progress-bar {
+  background: var(--bg);
+}
+
+progress::-webkit-progress-value {
+  background: var(--lvl-fg, var(--accent));
+  border-radius: 999px;
+}
+
+progress::-moz-progress-bar {
+  background: var(--lvl-fg, var(--accent));
+  border-radius: 999px;
+}
+
+
+/* ==========================================================================
+   7. SMALL EXTRAS (optional — delete any block you don't use)
+   ========================================================================== */
+
+/* Small heading above a title: <p class="eyebrow">Patient check-in</p> */
+.eyebrow {
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* "● Live · Updated just now":  <p class="live">Live · Updated just now</p> */
+.live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.live::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: pulse 2.4s ease-out infinite;
+}
+
+@keyframes pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(100, 223, 197, 0.55); }
+  70%  { box-shadow: 0 0 0 8px rgba(100, 223, 197, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(100, 223, 197, 0); }
+}
+
+/* Big number: <span class="big">45</span> */
+.big {
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+/* Wait-time circle:
+   <div class="ring"><p class="accent">About</p><strong>45</strong><p class="muted">minutes</p></div>
+   Add class="done" for the "you're being seen" check mark (leave it empty). */
+.ring {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   width: 188px;
   height: 188px;
-  margin: 0 auto 32px;
+  margin-inline: auto;
   background: #112b2a;
-  border: 3px solid var(--accent-ring);
+  border: 3px solid #2d6b5e;
   border-radius: 50%;
 }
 
-.wait-ring__about {
-  font-size: 17px;
-  color: var(--accent);
-}
-
-.wait-ring__value {
-  font-size: 68px;
+.ring strong {
+  font-size: 4rem;
   line-height: 1.05;
-  font-weight: 700;
-  letter-spacing: -0.02em;
 }
 
-.wait-ring__unit {
-  font-size: 18px;
-  color: var(--text-muted);
-}
-
-/* "You're being seen": same ring, check mark instead of a number */
-.wait-ring--done::after {
+.ring.done::after {
   content: "";
-  width: 62px;
-  height: 32px;
-  margin-top: -12px;
+  width: 60px;
+  height: 30px;
+  margin-top: -10px;
   border-left: 9px solid var(--accent);
   border-bottom: 9px solid var(--accent);
   transform: rotate(-45deg);
 }
 
-.wait-card__message {
-  margin-bottom: 28px;
-  font-size: 20px;
-  font-weight: 600;
-}
-
-/* "#4 in queue          Updated just now" */
-.queue-strip {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 18px;
-  background: var(--surface-raised);
-  border-radius: var(--radius-md);
-  text-align: left;
-}
-
-.queue-strip__position {
-  font-size: 18px;
-  font-weight: 600;
-}
-
-.queue-strip__updated {
-  font-size: 16px;
-  color: var(--text-muted);
-}
-
-
-/* ==========================================================================
-   12. QUEUE PAGE
-   ========================================================================== */
-
-/* --- Five summary cards, one per CTAS level ------------------------------ */
-.level-summary {
+/* Bar chart row (dashboard):
+   <div class="bar ctas-3"><span>3 · Urgent</span><progress value="1" max="2"></progress><span>1</span></div> */
+.bar {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 20px;
-}
-
-.level-card {
-  padding: 18px 20px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-}
-
-.level-card__name {
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--lvl-fg);
-}
-
-.level-card__body {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 12px;
-}
-
-.level-card__count {
-  font-size: 36px;
-  line-height: 1;
-  font-weight: 700;
-}
-
-.level-card__target {
-  font-size: 15px;
-  color: var(--text-muted);
-}
-
-/* --- Add patient panel --------------------------------------------------- */
-.add-patient {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 32px;
-  margin-top: 28px;
-  padding: 24px 28px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-}
-
-.add-patient__title {
-  margin-bottom: 16px;
-  font-size: 22px;
-  font-weight: 600;
-}
-
-.add-patient__form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 20px 24px;
-}
-
-.add-patient__name {
-  flex: 1 1 280px;
-}
-
-.add-patient__label {
-  display: block;
-  margin-bottom: 8px;
-  font-size: 15px;
-  color: var(--text-muted);
-}
-
-.add-patient__label strong {
-  color: var(--text);
-  font-weight: 500;
-}
-
-/* "Last patient added" */
-.last-added {
-  display: grid;
-  grid-template-columns: auto auto;
-  align-items: center;
-  gap: 4px 48px;
-  padding-left: 32px;
-  border-left: 1px solid var(--border);
-  min-width: 380px;
-}
-
-.last-added__label {
-  grid-column: 1 / -1;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-
-.last-added__hint {
-  grid-column: 1 / -1;
-  font-size: 16px;
-  color: var(--text-muted);
-}
-
-.last-added__code {
-  font-size: 38px;
-  line-height: 1.1;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--accent);
-}
-
-/* --- Waiting room summary + filter tabs ---------------------------------- */
-.room-stats {
-  display: flex;
-  align-items: baseline;
-  gap: 48px;
-}
-
-.room-stat {
-  display: flex;
-  align-items: baseline;
-  gap: 16px;
-  color: var(--text-muted);
-  font-size: 16px;
-}
-
-.room-stat__value {
-  font-size: 28px;
-  font-weight: 700;
-  color: var(--text);
-}
-
-.room-stat--over .room-stat__value {
-  color: var(--over);
-}
-
-/* Use role="tablist" + role="tab" + aria-selected="true|false" */
-.filter-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.filter-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 48px;
-  padding: 0 24px;
-  background: transparent;
-  color: var(--text-muted);
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  font-size: 18px;
-  font-weight: 500;
-  transition: background-color 0.12s ease, color 0.12s ease;
-}
-
-.filter-tab:hover {
-  color: var(--text);
-}
-
-.filter-tab[aria-selected="true"] {
-  background: var(--surface-selected);
-  color: var(--accent);
-  border-color: rgba(100, 223, 197, 0.2);
-}
-
-.filter-tab--over {
-  color: var(--over);
-}
-
-.filter-tab--over:hover {
-  color: var(--over);
-}
-
-.filter-tab--over[aria-selected="true"] {
-  background: var(--warn-bg);
-  color: var(--over);
-  border-color: var(--warn-border);
-}
-
-.filter-tab__count {
-  font-weight: 600;
-}
-
-/* --- Footer legend: "CTAS targets 1 · Immediately 2 · 15 min …" ---------- */
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 48px;
-  margin-top: 28px;
-  font-size: 16px;
-}
-
-.legend__title {
-  color: var(--text-muted);
-  font-weight: 500;
-}
-
-.legend__item {
-  color: var(--lvl-fg);
-}
-
-.page-footnotes {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px 24px;
-  margin-top: 16px;
-  font-size: 15px;
-  color: var(--text-muted);
-}
-
-
-/* ==========================================================================
-   13. TABLES
-   Wrap in .table-card, and .table-scroll for horizontal scroll on narrow screens
-   ========================================================================== */
-.table-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: 8px 24px;
-}
-
-.table-scroll {
-  width: 100%;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-}
-
-.data-table {
-  width: 100%;
-  min-width: 860px;
-  border-collapse: collapse;
-  font-size: 17px;
-}
-
-.data-table th {
-  padding: 18px 16px 16px;
-  text-align: left;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--text-muted);
-  white-space: nowrap;
-  border-bottom: 1px solid var(--border);
-}
-
-.data-table td {
-  padding: 18px 16px;
-  vertical-align: middle;
-  border-bottom: 1px solid var(--border);
-}
-
-.data-table tbody tr:last-child td {
-  border-bottom: 0;
-}
-
-.data-table__rank,
-.data-table__code {
-  color: var(--text-muted);
-}
-
-.data-table__code {
-  font-weight: 500;
-  letter-spacing: 0.04em;
-}
-
-.data-table__name {
-  font-size: 19px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-/* Highlight the row you're working with, e.g. the last patient added */
-.data-table tbody tr.is-highlighted {
-  background: var(--row-highlight);
-}
-
-.data-table tbody tr.is-highlighted td:first-child {
-  box-shadow: inset 3px 0 0 var(--accent);
-}
-
-/* Waited cell: bold amber when the patient is over their CTAS target */
-.waited {
-  font-weight: 600;
-}
-
-.waited--over {
-  color: var(--over);
-}
-
-/* Small amber note under a badge: "Over target by 15 min" */
-.over-note {
-  display: block;
-  margin-top: 6px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--over);
-}
-
-.est-wait--next {
-  font-weight: 600;
-  color: var(--accent);
-}
-
-.actions-cell {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  white-space: nowrap;
-}
-
-/* The "Awaiting triage" table has a lighter row rhythm */
-.data-table--awaiting td {
-  padding: 22px 16px;
-}
-
-
-/* ==========================================================================
-   14. DASHBOARD
-   ========================================================================== */
-.kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 20px;
-}
-
-.kpi {
-  padding: 22px 24px 24px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-}
-
-.kpi__label {
-  font-size: 16px;
-  color: var(--text-muted);
-}
-
-.kpi__value {
-  margin-top: 16px;
-  font-size: 44px;
-  line-height: 1;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.kpi--warn .kpi__value {
-  color: var(--over);
-}
-
-.dash-grid {
-  display: grid;
-  gap: 24px;
-  margin-top: 24px;
-}
-
-.dash-grid--top {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-}
-
-.dash-grid--bottom {
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-}
-
-.panel {
-  padding: 28px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-}
-
-.panel__title {
-  font-size: 24px;
-  font-weight: 600;
-}
-
-.panel__sub {
-  margin: 4px 0 24px;
-  font-size: 16px;
-  color: var(--text-muted);
-}
-
-/* --- Horizontal bar chart: waiting by CTAS level --------------------------
-   <li class="bar-row ctas-3">
-     <span class="bar-row__label">3 · Urgent</span>
-     <span class="bar-row__track"><span class="bar-row__fill" style="--pct: 50%"></span></span>
-     <span class="bar-row__value">1</span>
-   </li>
-------------------------------------------------------------------------- */
-.bar-chart {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.bar-row {
-  display: grid;
-  grid-template-columns: 170px minmax(0, 1fr) 32px;
+  grid-template-columns: 11rem 1fr 2rem;
   align-items: center;
   gap: 16px;
-}
-
-.bar-row__label {
-  font-size: 17px;
-  font-weight: 600;
   color: var(--lvl-fg);
-}
-
-.bar-row__track {
-  display: block;
-  height: 16px;
-  background: var(--bg);
-  border-radius: var(--radius-pill);
-  overflow: hidden;
-}
-
-.bar-row__fill {
-  display: block;
-  width: var(--pct, 0%);
-  height: 100%;
-  background: var(--lvl-solid);
-  border-radius: var(--radius-pill);
-}
-
-.bar-row__value {
-  font-size: 18px;
   font-weight: 600;
+}
+
+.bar > :last-child {
+  color: var(--text);
   text-align: right;
 }
 
-.bar-chart__axis {
+
+/* ==========================================================================
+   8. LAYOUT HELPERS
+   ========================================================================== */
+
+/* Items side by side, wrapping on small screens */
+.row {
   display: flex;
-  justify-content: space-between;
-  margin-left: 186px;
-  margin-right: 48px;
-  font-size: 15px;
-  color: var(--text-muted);
-}
-
-.bar-chart__axis-title {
-  margin-top: 6px;
-  margin-left: 186px;
-  font-size: 15px;
-  color: var(--text-muted);
-}
-
-/* --- Average wait vs target table ---------------------------------------- */
-.compare-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 17px;
-}
-
-.compare-table th {
-  padding: 0 12px 14px 0;
-  text-align: left;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--text-muted);
-  border-bottom: 1px solid var(--border);
-}
-
-.compare-table td {
-  padding: 8px 12px 8px 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.compare-table tbody tr:last-child td {
-  border-bottom: 0;
-}
-
-.compare-table td:first-child {
-  min-width: 220px;
-}
-
-.compare-table td:nth-child(3) {
-  color: var(--text-muted);
-}
-
-/* Status is always text: "On target" / "Over target" */
-.status {
-  font-weight: 600;
-}
-
-.status--ok   { color: var(--ok); }
-.status--over { color: var(--over); }
-
-/* --- Line chart (inline SVG) -------------------------------------------- */
-.line-chart {
-  width: 100%;
-  height: auto;
-  overflow: visible;
-}
-
-.line-chart__grid {
-  stroke: var(--border);
-  stroke-width: 1;
-}
-
-.line-chart__line {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.line-chart__point {
-  fill: var(--accent);
-  stroke: var(--surface);
-  stroke-width: 2;
-}
-
-.line-chart__value {
-  fill: var(--text);
-  font-family: var(--font);
-  font-size: 14px;
-  font-weight: 600;
-  text-anchor: middle;
-}
-
-.line-chart__tick {
-  fill: var(--text-muted);
-  font-family: var(--font);
-  font-size: 14px;
-}
-
-/* --- Longest waits right now --------------------------------------------- */
-.longest-list {
-  display: flex;
-  flex-direction: column;
-}
-
-.longest-item {
-  display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  gap: 12px var(--gap);
+}
+
+.between {                    /* use with .row: push items to the two ends */
   justify-content: space-between;
-  gap: 16px;
-  padding: 16px 0;
-  border-bottom: 1px solid var(--border);
 }
 
-.longest-item:first-child { padding-top: 0; }
-.longest-item:last-child  { padding-bottom: 0; border-bottom: 0; }
-
-.longest-item__name {
-  margin-bottom: 8px;
-  font-size: 20px;
-  font-weight: 600;
+/* Cards in a responsive grid. Columns appear and wrap by themselves.
+   Add class="wide" for bigger columns (two across on a laptop). */
+.grid {
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
 }
 
-.longest-item__time {
-  font-size: 34px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  white-space: nowrap;
+.grid.wide {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
 }
 
-.longest-item.is-over .longest-item__time {
-  color: var(--over);
+/* Wrap a wide table so it scrolls sideways on small screens */
+.scroll {
+  overflow-x: auto;
 }
+
+.scroll table {
+  min-width: 760px;
+}
+
+.center {
+  justify-content: center;
+  justify-items: center;
+  text-align: center;
+}
+
+/* Text colours */
+.muted  { color: var(--text-muted); }
+.accent { color: var(--accent); }
+.warn   { color: var(--warn); }
 
 
 /* ==========================================================================
-   15. RESPONSIVE
+   9. SMALL SCREENS
    ========================================================================== */
-@media (max-width: 1280px) {
-  .level-summary,
-  .kpi-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .add-patient {
-    grid-template-columns: 1fr;
-  }
-
-  .last-added {
-    min-width: 0;
-    padding: 24px 0 0;
-    border-left: 0;
-    border-top: 1px solid var(--border);
-    grid-template-columns: 1fr auto;
-  }
-}
-
-@media (max-width: 1024px) {
-  .dash-grid--top,
-  .dash-grid--bottom {
-    grid-template-columns: 1fr;
-  }
-
-  .app-header {
-    gap: 16px;
-  }
-
-  .app-header__user > span {
-    display: none;     /* hide "Signed in as…" text, keep Sign out */
-  }
-}
-
 @media (max-width: 720px) {
-  :root {
-    --page-pad: 16px;
-    --header-h: 64px;
-  }
-
-  .app-header {
-    flex-wrap: wrap;
-    padding-top: 12px;
-  }
-
-  .app-header__tag {
+  body > header small {
     display: none;
   }
 
-  .app-header__user {
-    margin-left: auto;
-  }
-
-  /* Nav drops to its own full-width row */
-  .app-nav {
+  /* Move the nav links onto their own full-width row */
+  body > header nav {
     order: 3;
     width: 100%;
-    margin: 0 -4px;
+    margin: 0;
   }
 
-  .app-nav__link {
-    padding: 12px 20px;
-    font-size: 16px;
-  }
-
-  .page-title { font-size: 28px; }
-
-  .section__title { font-size: 24px; }
-
-  .level-summary,
-  .kpi-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-  }
-
-  .add-patient {
-    padding: 20px;
-  }
-
-  .room-stats {
-    gap: 24px;
-  }
-
-  .table-card {
-    padding: 4px 12px;
-  }
-
-  .panel {
-    padding: 20px;
-  }
-
-  .bar-row {
-    grid-template-columns: 120px minmax(0, 1fr) 24px;
-    gap: 10px;
-  }
-
-  .bar-chart__axis,
-  .bar-chart__axis-title {
-    margin-left: 130px;
-  }
-
-  .compare-table {
-    display: block;
-    overflow-x: auto;
-  }
-
-  .auth-card {
+  main.narrow article {
     padding: 28px 20px;
   }
-}
 
-@media (max-width: 380px) {
-  .symptom-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .level-summary,
-  .kpi-grid {
-    grid-template-columns: 1fr;
+  .bar {
+    grid-template-columns: 7rem 1fr 2rem;
+    gap: 10px;
   }
 }
 
-
-/* ==========================================================================
-   16. MOTION, HIGH CONTRAST, PRINT
-   ========================================================================== */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-
-/* Windows High Contrast / forced colours: keep badges and states visible */
-@media (forced-colors: active) {
-  .ctas-badge,
-  .ctas-picker__btn,
-  .symptom,
-  .filter-tab[aria-selected="true"],
-  .btn {
-    border: 1px solid CanvasText;
-  }
-
-  .ctas-picker__btn[aria-pressed="true"],
-  .ctas-picker__btn.is-selected {
-    background: Highlight;
-    color: HighlightText;
-  }
-
-  .bar-row__fill {
-    background: CanvasText;
-  }
-}
-
-@media print {
-  :root {
-    color-scheme: light;
-  }
-
-  body {
-    background: #fff;
-    color: #000;
-  }
-
-  .app-header,
-  .btn,
-  .add-patient,
-  .filter-tabs,
-  .live-indicator {
-    display: none !important;
+  .live::before {
+    animation: none;
   }
 }
