@@ -1,4 +1,5 @@
 # emergency-waitlist
+
 ## Developer setup
 
 ### Requirements
@@ -12,7 +13,7 @@ git clone https://github.com/HaotianLIi/emergency-waitlist.git
 cd emergency-waitlist
 npm install
 ```
-
+https://github.com/HaotianLIi/emergency-waitlist/tree/ERW-240-postgres-lab12
 ### 2. Create the database
 In **pgAdmin**, create a database named `emergency_waitlist`, then run `docs/database/schema.sql` on it (Query Tool → open the file → F5).
 This creates the tables and loads the sample data.
