@@ -1,1 +1,95 @@
-<!-- Admin partner -->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Queue – Triage</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+
+  <body>
+    <!-- Top bar -->
+    <header>
+      <a class="brand" href="admin.html">Triage</a>
+      <small>Staff workspace</small>
+      <nav>
+        <a href="admin.html" aria-current="page">Queue</a>
+        <a href="patient.html">Patient page</a>
+      </nav>
+    </header>
+
+    <main>
+      <!-- Add a patient -->
+      <article>
+        <h2>Add patient</h2>
+        <form id="add-form">
+          <div class="grid">
+            <label>
+              Full name
+              <input type="text" name="fullName" required />
+            </label>
+            <label>
+              Date of birth
+              <input type="date" name="dateOfBirth" required />
+            </label>
+            <label>
+              Health card (optional)
+              <input type="text" name="healthCard" />
+            </label>
+          </div>
+
+          <fieldset>
+            <legend>CTAS level</legend>
+            <div class="grid">
+              <label>
+                <input type="radio" name="ctasLevel" value="1" required />
+                1 · Resuscitation
+              </label>
+              <label><input type="radio" name="ctasLevel" value="2" /> 2 · Emergent</label>
+              <label><input type="radio" name="ctasLevel" value="3" /> 3 · Urgent</label>
+              <label><input type="radio" name="ctasLevel" value="4" /> 4 · Less urgent</label>
+              <label><input type="radio" name="ctasLevel" value="5" /> 5 · Non-urgent</label>
+            </div>
+          </fieldset>
+
+          <button class="large" type="submit">Add to queue</button>
+          <p id="form-error" class="warn"></p>
+        </form>
+      </article>
+
+      <!-- Shown after a patient is added -->
+      <aside class="info" id="code-box" hidden>
+        <h3>Patient code</h3>
+        <p class="big accent" id="code-text"></p>
+        <p>Give this code to the patient. They use it with their name on the patient page.</p>
+      </aside>
+
+      <!-- Waiting room -->
+      <article>
+        <div class="row between">
+          <h2>Waiting room</h2>
+          <p class="live" id="updated">Loading…</p>
+        </div>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Patient</th>
+                <th>Code</th>
+                <th>Waited</th>
+                <th>CTAS</th>
+                <th>Est. wait</th>
+                <th>Change level</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="queue-body"></tbody>
+          </table>
+        </div>
+      </article>
+    </main>
+
+    <script src="admin.js"></script>
+  </body>
+</html>
