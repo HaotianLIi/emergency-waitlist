@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Triage dashboard – Triage</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="dashboard.js" defer></script>
+</head>
+
+<body>
+    <a class="skip-link" href="#main">Skip to main content</a>
+
+    <!-- Top bar -->
+    <header>
+        <a class="brand" href="dashboard.html">Triage</a>
+        <small>Staff workspace</small>
+
+        <div class="row end">
+            <span class="muted">Signed in as triage staff</span>
+            <!-- TODO: end the staff member's session before going back to the sign-in page -->
+            <a class="button outline small" href="index.html">Sign out</a>
+        </div>
+    </header>
+
+    <main id="main">
+        <!-- Page title + live status -->
+        <div class="row between">
+            <div>
+                <h1>Patient queue</h1>
+                <p>Monitor the waiting room and keep care moving.</p>
+            </div>
+            <p class="live" id="live-status">Live · Updated just now</p>
+        </div>
+
+        <!-- Shown if the database can't be reached -->
+        <p id="page-error" role="alert" hidden></p>
+
+        <!-- One card per CTAS level (filled in by dashboard.js) -->
+        <section aria-labelledby="levels-heading">
+            <h2 class="visually-hidden" id="levels-heading">Patients waiting by CTAS level</h2>
+            <div class="grid" id="level-summary"></div>
+        </section>
+
+        <!-- Button that opens the add patient visit page -->
+        <article>
+            <div class="row between">
+                <div>
+                    <h2>Add patient visit</h2>
+                    <p>Record the triage details for a patient who has arrived.</p>
+                </div>
+                <a class="button large" href="add-visit.html">Add patient visit</a>
+            </div>
+        </article>
+
+        <!-- Patients who checked in but have no CTAS level yet -->
+        <section aria-labelledby="awaiting-heading">
+            <div class="row between">
+                <h2 id="awaiting-heading" tabindex="-1">Awaiting triage (0)</h2>
+                <small>Self-checked in · set a CTAS level to add to the waiting room</small>
+            </div>
+
+            <p class="muted" id="awaiting-empty" hidden>No patients are waiting for triage.</p>
+
+            <div class="scroll" id="awaiting-table" tabindex="0" role="region" aria-label="Awaiting triage table">
+                <table>
+                    <caption class="visually-hidden">Patients awaiting triage</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Patient</th>
+                            <th scope="col">Code</th>
+                            <th scope="col">Checked in</th>
+                            <th scope="col">Pain</th>
+                            <th scope="col">Injuries</th>
+                            <th scope="col">Set CTAS level</th>
+                            <th scope="col">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="awaiting-body"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Patients who have a CTAS level and are waiting to be seen -->
+        <section aria-labelledby="waiting-heading">
+            <div class="row between">
+                <h2 id="waiting-heading" tabindex="-1">Waiting room</h2>
+                <div class="row">
+                    <p class="stat">Longest wait <strong id="longest-wait">0 min</strong></p>
+                    <p class="stat warn">Over target <strong id="over-count">0</strong></p>
+                </div>
+            </div>
+
+            <!-- Filter buttons: aria-pressed="true" marks the one that is on -->
+            <div class="row" id="filters" role="group" aria-label="Filter the waiting room">
+                <button class="tab" data-filter="all" aria-pressed="true">
+                    All patients <span id="all-count">0</span>
+                </button>
+                <button class="tab" data-filter="over" aria-pressed="false">
+                    Over target <span id="over-tab-count">0</span>
+                </button>
+            </div>
+
+            <p class="muted" id="waiting-empty" hidden></p>
+
+            <div class="scroll" id="waiting-table" tabindex="0" role="region" aria-label="Waiting room table">
+                <table>
+                    <caption class="visually-hidden">Waiting room, in the order patients will be seen</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">#</th>
+                            <th scope="col">Patient</th>
+                            <th scope="col">Code</th>
+                            <th scope="col">Checked in</th>
+                            <th scope="col">Waited</th>
+                            <th scope="col">CTAS level</th>
+                            <th scope="col">Pain</th>
+                            <th scope="col">Injuries</th>
+                            <th scope="col">Est. wait</th>
+                            <th scope="col">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="waiting-body"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Legend and notes -->
+        <section aria-label="CTAS targets">
+            <p class="row" id="legend"><span class="muted">CTAS targets</span></p>
+            <footer class="row between">
+                <span>Levels are labelled — colour is never the only signal.</span>
+                <span>Treated and Left require confirmation.</span>
+            </footer>
+        </section>
+    </main>
+
+    <!-- Screen readers read this out when something changes (nothing is shown) -->
+    <p class="visually-hidden" id="announcer" role="status"></p>
+
+    <!-- Confirmation pop-up for Treated / Left -->
+    <dialog id="confirm-dialog" aria-labelledby="confirm-title">
+        <form method="dialog">
+            <h2 id="confirm-title">Are you sure?</h2>
+            <p id="confirm-text"></p>
+            <div class="row end">
+                <button class="outline" value="cancel">Cancel</button>
+                <button value="confirm" id="confirm-yes">Yes</button>
+            </div>
+        </form>
+    </dialog>
+
+
+    <!-- ============ TEMPLATES ============
+         dashboard.js copies these and fills in the text.
+         Nothing in here is shown on the page by itself. -->
+
+    <template id="level-card-template">
+        <article>
+            <h3 class="ctas-text" data-field="title"></h3>
+            <div class="row between">
+                <span>
+                    <span class="big" data-field="count"></span>
+                    <span class="visually-hidden">patients waiting</span>
+                </span>
+                <small data-field="target"></small>
+            </div>
+        </article>
+    </template>
+
+    <template id="awaiting-row-template">
+        <tr>
+            <th scope="row" data-field="name"></th>
+            <td><code data-field="code"></code></td>
+            <td data-field="checkedIn"></td>
+            <td data-field="pain"></td>
+            <td data-field="injuries"></td>
+            <td>
+                <div class="row">
+                    <button class="level ctas-1" data-action="set-level" data-level="1">1</button>
+                    <button class="level ctas-2" data-action="set-level" data-level="2">2</button>
+                    <button class="level ctas-3" data-action="set-level" data-level="3">3</button>
+                    <button class="level ctas-4" data-action="set-level" data-level="4">4</button>
+                    <button class="level ctas-5" data-action="set-level" data-level="5">5</button>
+                </div>
+            </td>
+            <td><button class="outline" data-action="left">Left</button></td>
+        </tr>
+    </template>
+
+    <template id="waiting-row-template">
+        <tr>
+            <td data-field="position"></td>
+            <th scope="row" data-field="name"></th>
+            <td><code data-field="code"></code></td>
+            <td data-field="checkedIn"></td>
+            <td data-field="waited"></td>
+            <td>
+                <span class="badge" data-field="badge"></span>
+                <small class="warn" data-field="note"></small>
+            </td>
+            <td data-field="pain"></td>
+            <td data-field="injuries"></td>
+            <td data-field="estimate"></td>
+            <td>
+                <div class="row">
+                    <button class="success small" data-action="treated">Treated</button>
+                    <button class="outline small" data-action="left">Left</button>
+                </div>
+            </td>
+        </tr>
+    </template>
+</body>
+
+</html>
