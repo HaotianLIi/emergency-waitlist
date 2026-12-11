@@ -19,6 +19,7 @@ app.get("/patients", async (req, res) => {
 })
 
 app.use(express.json());
+app.use("/api/patient", require("./routes/patient"));
 app.use(express.static(path.join(__dirname, "public")));
 
 const PORT = process.env.PORT || 3000;
