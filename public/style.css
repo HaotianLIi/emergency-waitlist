@@ -1,5 +1,5 @@
 /* ==========================================================================
-   TRIAGE — styles.css
+   TRIAGE — style.css
 
    HOW THIS FILE WORKS
    Most things are styled by HTML ELEMENT, not by class. If you write
@@ -310,6 +310,11 @@ section > * + * {
   margin-top: var(--gap);
 }
 
+/* Bigger gap between the main sections of a page */
+main > section {
+  margin-top: 36px;
+}
+
 /* --- Card ----------------------------------------------------------------- */
 article {
   padding: 24px;
@@ -494,8 +499,16 @@ label:has(input[type="radio"]:checked) {
   border-color: var(--accent);
 }
 
-/* --- Buttons: a plain <button> is the main (mint) button ------------------ */
-button {
+/* --- Buttons: a plain <button> is the main (mint) button ------------------
+   A link that should LOOK like a button (it opens another page) gets
+   class="button":  <a class="button" href="add-visit.html">Add patient visit</a> */
+button,
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
   min-height: 44px;
   padding: 0 20px;
   background: var(--accent);
@@ -507,7 +520,8 @@ button {
   cursor: pointer;
 }
 
-button:hover:not(:disabled) {
+button:hover:not(:disabled),
+.button:hover {
   filter: brightness(1.12);
 }
 
@@ -516,32 +530,32 @@ button:disabled {
   cursor: not-allowed;
 }
 
-/* Variations: <button class="outline">Left</button> */
-button.secondary {            /* Copy code */
+/* Variations: <button class="outline">Left</button>  (also work on a.button) */
+.secondary {                  /* Copy code */
   background: var(--surface-2);
   color: var(--accent);
   border-color: var(--border);
 }
 
-button.outline {              /* Sign out, Left */
+.outline {                    /* Sign out, Left */
   background: transparent;
   color: var(--text-muted);
   border-color: var(--border-input);
 }
 
-button.outline:hover:not(:disabled) {
+.outline:hover:not(:disabled) {
   color: var(--text);
   border-color: var(--text-muted);
 }
 
-button.success {              /* Treated */
+.success {                    /* Treated */
   background: #174a40;
   color: #c6f5e8;
 }
 
-button.small { min-height: 36px; padding: 0 16px; font-size: 0.95rem; }
-button.large { min-height: 52px; font-size: 1.05rem; }
-button.full  { width: 100%; }
+.small { min-height: 36px; padding: 0 16px; font-size: 0.95rem; }
+.large { min-height: 52px; font-size: 1.05rem; }
+.full  { width: 100%; }
 
 /* Level picker: <button class="level ctas-3" aria-pressed="false">3</button>
    Set aria-pressed="true" on the chosen one. */
@@ -573,6 +587,27 @@ button.tab[aria-pressed="true"] {
 }
 
 
+/* --- Dialog: the built-in <dialog> element is a pop-up.
+   JavaScript: dialog.showModal() to open it. Buttons inside a
+   <form method="dialog"> close it. Keyboard focus is handled for you. */
+dialog {
+  width: min(92vw, 460px);
+  padding: 28px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-lg);
+}
+
+dialog::backdrop {
+  background: rgba(5, 9, 14, 0.75);
+}
+
+dialog h2 {
+  font-size: 1.35rem;
+}
+
+
 /* ==========================================================================
    6. TABLES AND PROGRESS BARS
    ========================================================================== */
@@ -601,8 +636,24 @@ th {
   white-space: nowrap;
 }
 
-tbody tr:last-child td {
+tbody tr:last-child td,
+tbody tr:last-child th {
   border-bottom: 0;
+}
+
+/* The first cell of a row can be a header for that row: <th scope="row">Jordan Lee</th> */
+tbody th {
+  color: var(--text);
+  font-size: 1.05rem;
+}
+
+td.warn {                     /* e.g. a wait time that is over target */
+  font-weight: 600;
+}
+
+td .row {                     /* buttons inside a table cell stay on one line */
+  flex-wrap: nowrap;
+  gap: 8px;
 }
 
 tr.highlight {                /* the row to draw attention to */
@@ -682,6 +733,25 @@ progress::-moz-progress-bar {
   0%   { box-shadow: 0 0 0 0 rgba(100, 223, 197, 0.55); }
   70%  { box-shadow: 0 0 0 8px rgba(100, 223, 197, 0); }
   100% { box-shadow: 0 0 0 0 rgba(100, 223, 197, 0); }
+}
+
+/* Label + number side by side: <p class="stat">Longest wait <strong>75 min</strong></p>
+   Add class="warn" to turn the number amber. */
+.stat {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  color: var(--text-muted);
+}
+
+.stat strong {
+  color: var(--text);
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+.stat.warn strong {
+  color: var(--warn);
 }
 
 /* Big number: <span class="big">45</span> */
@@ -767,6 +837,30 @@ progress::-moz-progress-bar {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
 }
 
+/* Push an item to the right end of a row (or the end of a grid) */
+.end {
+  margin-left: auto;
+  justify-content: flex-end;
+}
+
+/* Direct children of a row never get the automatic vertical spacing */
+.row > * {
+  margin-top: 0;
+}
+
+/* Text for screen readers only: still read out, but not shown */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* Wrap a wide table so it scrolls sideways on small screens.
    Keyboard users need to be able to scroll it too:
    <div class="scroll" tabindex="0" role="region" aria-label="Waiting room"> <table>…</table> </div> */
@@ -775,7 +869,7 @@ progress::-moz-progress-bar {
 }
 
 .scroll table {
-  min-width: 760px;
+  min-width: 1000px;
 }
 
 .center {
