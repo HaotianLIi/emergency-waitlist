@@ -1,1 +1,932 @@
-/* Shared base styles */
+/* ==========================================================================
+   TRIAGE — style.css
+
+   HOW THIS FILE WORKS
+   Most things are styled by HTML ELEMENT, not by class. If you write
+   <button>, <input>, <table>, <h1> or <article>, it already looks right.
+   Classes are only used for small variations (a different button colour,
+   a CTAS level, a row layout).
+
+   To change the look of the whole app, edit the variables in section 1.
+   To add a new page, use normal HTML elements and it will match.
+   Sections 6 and 7 are optional: delete any block you don't use.
+
+   ACCESSIBILITY CHECKLIST FOR NEW PAGES (WCAG 2.2 AA)
+     - Start with <html lang="en"> and give each page its own <title>.
+     - One <h1> per page, then <h2>, <h3> in order (don't skip a level).
+     - Every input sits inside a <label>. Icon-only buttons need aria-label.
+     - Never show information with colour alone: keep the words
+       ("Over target", "4 · Less urgent") as text.
+     - If a page has more than one <aside> or <nav>, give each an aria-label.
+     - Wrap wide tables in <div class="scroll" tabindex="0" role="region"
+       aria-label="…"> so they can be scrolled on a phone and by keyboard.
+     - Error messages go in an element with role="alert".
+     - Test by pressing Tab: you should always see where the focus is.
+
+   CONTENTS
+     1. Variables (colours, fonts, sizes)
+     2. CTAS levels and badges
+     3. Base elements (body, headings, links, text)
+     4. Page structure (header, main, article, aside)
+     5. Forms and buttons
+     6. Tables and progress bars
+     7. Small extras (optional)
+     8. Layout helpers
+     9. Small screens
+   ========================================================================== */
+
+
+/* ==========================================================================
+   1. VARIABLES
+   Change a value here and it changes everywhere it is used.
+   ========================================================================== */
+:root {
+  color-scheme: dark;          /* makes built-in controls match the dark theme */
+
+  /* Colours */
+  --bg: #0a1119;               /* page background */
+  --surface: #121f2b;          /* cards, header, tables */
+  --surface-2: #1a2a38;        /* raised parts inside cards */
+  --border: #223446;
+  --border-strong: #2e4358;
+  --border-input: #667d96;     /* borders of inputs/buttons: 3:1 contrast (WCAG 1.4.11) */
+  --text: #f1f5f9;
+  --text-muted: #9aaabb;
+  --accent: #64dfc5;           /* mint: buttons, links, highlights */
+  --accent-dark: #062a22;      /* text that sits on top of the accent */
+  --accent-soft: #163a33;      /* selected items */
+  --warn: #ffc58a;             /* amber: over target, warnings */
+  --warn-bg: #332a20;
+  --warn-border: #6b5431;
+  --warn-title: #fbd99b;
+
+  /* Font: these are already installed on the computer, so nothing to download.
+     The browser uses the first one it finds:
+       system-ui / -apple-system  -> the system font on Mac, iPhone, Windows, Linux
+       "Segoe UI"                 -> Windows
+       Roboto                     -> Android, Chromebook
+       Arial                      -> works almost everywhere */
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  /* Sizes */
+  --radius: 12px;
+  --radius-lg: 16px;
+  --gap: 20px;                                  /* space between stacked items */
+  --page-pad: clamp(16px, 4vw, 32px);           /* page side padding */
+}
+
+
+/* ==========================================================================
+   2. CTAS LEVELS AND BADGES
+
+   Add one of the five level classes to an element and it gets that level's
+   colours. The text always says the level, so colour is never the only clue.
+
+     <span class="badge ctas-1">1 · Resuscitation</span>
+     <span class="badge ctas-2">2 · Emergent</span>
+     <span class="badge ctas-3">3 · Urgent</span>
+     <span class="badge ctas-4">4 · Less urgent</span>
+     <span class="badge ctas-5">5 · Non-urgent</span>
+
+   In JavaScript:  `<span class="badge ctas-${patient.level}">…</span>`
+   ========================================================================== */
+.ctas-1 { --lvl-bg: #44202e; --lvl-fg: #ffb3c1; --lvl-border: #a04560; }
+.ctas-2 { --lvl-bg: #3b202c; --lvl-fg: #ffa6b8; --lvl-border: #5f2c3f; }
+.ctas-3 { --lvl-bg: #3a2b1f; --lvl-fg: #ffc88c; --lvl-border: #6e5030; }
+.ctas-4 { --lvl-bg: #393220; --lvl-fg: #f6dd8e; --lvl-border: #6b5e2e; }
+.ctas-5 { --lvl-bg: #1f3a2b; --lvl-fg: #a9dfb2; --lvl-border: #2f6a47; }
+
+.badge {
+  display: inline-block;
+  padding: 4px 12px;
+  background: var(--lvl-bg, var(--surface-2));
+  color: var(--lvl-fg, var(--text));
+  border: 1px solid var(--lvl-border, var(--border-strong));
+  border-radius: 8px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Coloured text only, no box (summary card titles, legend) */
+.ctas-text {
+  color: var(--lvl-fg, var(--text));
+  font-weight: 600;
+}
+
+
+/* ==========================================================================
+   3. BASE ELEMENTS
+   ========================================================================== */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;   /* stops iPhones enlarging text when rotated */
+  text-size-adjust: 100%;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+h1, h2, h3, p {
+  margin: 0;
+}
+
+h1 { font-size: 2rem;     line-height: 1.15; font-weight: 700; }
+h2 { font-size: 1.5rem;   line-height: 1.2;  font-weight: 700; }
+h3 { font-size: 1.125rem; line-height: 1.3;  font-weight: 600; }
+
+/* A paragraph right after a big heading is its subtitle */
+h1 + p,
+h2 + p {
+  margin-top: 6px;
+  color: var(--text-muted);
+}
+
+a {
+  color: var(--accent);
+}
+
+small {
+  color: var(--text-muted);
+}
+
+/* <code>QXT</code> is used for patient codes */
+code {
+  font-family: inherit;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+}
+
+img, svg, canvas {
+  max-width: 100%;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* "Skip to main content" link: hidden until a keyboard user tabs to it.
+   <a class="skip-link" href="#main">Skip to main content</a>  (and <main id="main">) */
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 16px;
+  z-index: 10;
+  padding: 10px 16px;
+  background: var(--accent);
+  color: var(--accent-dark);
+  border-radius: var(--radius);
+  font-weight: 600;
+}
+
+.skip-link:focus {
+  top: 12px;
+}
+
+
+/* ==========================================================================
+   4. PAGE STRUCTURE
+   Typical page:
+     <body>
+       <header> logo, nav, sign out </header>
+       <main>
+         <article> a card </article>
+         <aside> a warning box </aside>
+       </main>
+     </body>
+   ========================================================================== */
+
+/* --- Top bar (only the header that is directly inside <body>) ------------ */
+body > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  min-height: 72px;
+  padding: 0 var(--page-pad);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+body > header small {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Logo: <a class="brand" href="index.html">Triage</a> */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text);
+  font-size: 1.5rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* The plus sign is drawn with backgrounds, not text, so screen readers
+   only hear "Triage" and not "plus Triage". */
+.brand::before {
+  content: "";
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background:
+    linear-gradient(var(--accent-dark), var(--accent-dark)) center / 14px 3px no-repeat,
+    linear-gradient(var(--accent-dark), var(--accent-dark)) center / 3px 14px no-repeat,
+    var(--accent);
+}
+
+/* Navigation links in the top bar.
+   Mark the current page with aria-current="page" */
+body > header nav {
+  display: flex;
+  align-self: stretch;
+  margin: 0 auto;
+}
+
+body > header nav a {
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  border-bottom: 3px solid transparent;
+  color: var(--text-muted);
+  font-size: 1.1rem;
+  text-decoration: none;
+}
+
+body > header nav a:hover {
+  color: var(--text);
+}
+
+body > header nav a[aria-current="page"] {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+/* --- Main content area ---------------------------------------------------- */
+main {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 32px var(--page-pad) 48px;
+}
+
+main.narrow {                 /* sign-in page */
+  max-width: 584px;
+  padding-top: 8vh;
+}
+
+main.phone {                  /* patient screens */
+  max-width: 544px;
+}
+
+/* Everything inside these gets even vertical spacing automatically */
+main > * + *,
+article > * + *,
+aside > * + *,
+section > * + * {
+  margin-top: var(--gap);
+}
+
+/* Bigger gap between the main sections of a page */
+main > section {
+  margin-top: 36px;
+}
+
+/* --- Card ----------------------------------------------------------------- */
+article {
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+article h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+main.narrow article {
+  padding: 40px;
+}
+
+/* A header inside a card holds its title; give the next thing more room */
+article > header {
+  display: grid;
+  gap: 12px;
+}
+
+article > header + * {
+  margin-top: 28px;
+}
+
+article > header .brand {
+  margin-bottom: 12px;
+}
+
+/* --- Warning box (amber). Add class="info" for a plain grey one ----------- */
+aside {
+  padding: 16px 20px;
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-border);
+  border-radius: 14px;
+  color: #e6d9c5;
+}
+
+aside h2,
+aside h3 {
+  margin-bottom: 4px;
+  color: var(--warn-title);
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+aside.info {
+  background: var(--surface);
+  border-color: transparent;
+  color: var(--text-muted);
+}
+
+aside.info h2,
+aside.info h3 {
+  color: var(--text);
+}
+
+footer {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+/* Error messages: <p role="alert" hidden></p>, then set its text in JavaScript
+   and remove hidden. Screen readers announce it automatically.
+   Say what went wrong in words, e.g. "Email or password is incorrect." */
+[role="alert"] {
+  padding: 12px 16px;
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-border);
+  border-radius: var(--radius);
+  color: var(--warn-title);
+}
+
+
+/* ==========================================================================
+   5. FORMS AND BUTTONS
+   Wrap each input in its own <label> and it lines up on its own:
+     <form>
+       <label>Staff email <input type="email" name="email"></label>
+       <button>Sign in</button>
+     </form>
+   ========================================================================== */
+form {
+  display: grid;
+  gap: var(--gap);
+}
+
+form.row {                    /* a form laid out in a row (add patient) */
+  align-items: flex-end;
+}
+
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0;
+  margin-bottom: 12px;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+label {
+  display: grid;
+  gap: 8px;
+  font-weight: 600;
+}
+
+/* Text boxes (everything except checkboxes, radios and sliders) */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select,
+textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 16px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius);
+  font: inherit;
+  font-weight: 400;
+}
+
+textarea {
+  padding: 12px 16px;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-muted);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--accent);
+}
+
+/* Checkboxes, radio buttons and sliders use the accent colour automatically */
+input[type="checkbox"],
+input[type="radio"],
+input[type="range"] {
+  accent-color: var(--accent);
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}
+
+input[type="range"] {
+  width: 100%;
+  margin: 8px 0;
+}
+
+/* A label that holds a checkbox or radio becomes a tappable box.
+   (uses :has(), which works in current Chrome, Edge, Safari and Firefox) */
+label:has(input[type="checkbox"]),
+label:has(input[type="radio"]) {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 52px;
+  padding: 0 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-weight: 400;
+  cursor: pointer;
+}
+
+label:has(input[type="checkbox"]:checked),
+label:has(input[type="radio"]:checked) {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+/* --- Buttons: a plain <button> is the main (mint) button ------------------
+   A link that should LOOK like a button (it opens another page) gets
+   class="button":  <a class="button" href="add-visit.html">Add patient visit</a> */
+button,
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+  min-height: 44px;
+  padding: 0 20px;
+  background: var(--accent);
+  color: var(--accent-dark);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled),
+.button:hover {
+  filter: brightness(1.12);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Variations: <button class="outline">Left</button>  (also work on a.button) */
+.secondary {                  /* Copy code */
+  background: var(--surface-2);
+  color: var(--accent);
+  border-color: var(--border);
+}
+
+.outline {                    /* Sign out, Left */
+  background: transparent;
+  color: var(--text-muted);
+  border-color: var(--border-input);
+}
+
+.outline:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--text-muted);
+}
+
+.success {                    /* Treated */
+  background: #174a40;
+  color: #c6f5e8;
+}
+
+.small { min-height: 36px; padding: 0 16px; font-size: 0.95rem; }
+.large { min-height: 52px; font-size: 1.05rem; }
+.full  { width: 100%; }
+
+/* Level picker: <button class="level ctas-3" aria-pressed="false">3</button>
+   Set aria-pressed="true" on the chosen one. */
+button.level {
+  width: 44px;
+  padding: 0;
+  background: var(--bg);
+  color: var(--lvl-fg, var(--text));
+  border-color: var(--border-input);
+}
+
+button.level[aria-pressed="true"] {
+  background: var(--lvl-fg);
+  border-color: var(--lvl-fg);
+  color: #1a1208;
+}
+
+/* Filter tabs: <button class="tab" aria-pressed="true">All patients</button> */
+button.tab {
+  padding: 0 22px;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+button.tab[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: inset 0 -3px 0 var(--accent);   /* a shape, not just a colour */
+}
+
+
+/* --- Dialog: the built-in <dialog> element is a pop-up.
+   JavaScript: dialog.showModal() to open it. Buttons inside a
+   <form method="dialog"> close it. Keyboard focus is handled for you. */
+dialog {
+  width: min(92vw, 460px);
+  padding: 28px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-lg);
+}
+
+dialog::backdrop {
+  background: rgba(5, 9, 14, 0.75);
+}
+
+dialog h2 {
+  font-size: 1.35rem;
+}
+
+
+/* ==========================================================================
+   6. TABLES AND PROGRESS BARS
+   ========================================================================== */
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+th,
+td {
+  padding: 16px;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--border);
+}
+
+th {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+tbody tr:last-child td,
+tbody tr:last-child th {
+  border-bottom: 0;
+}
+
+/* The first cell of a row can be a header for that row: <th scope="row">Jordan Lee</th> */
+tbody th {
+  color: var(--text);
+  font-size: 1.05rem;
+}
+
+td.warn {                     /* e.g. a wait time that is over target */
+  font-weight: 600;
+}
+
+td .row {                     /* buttons inside a table cell stay on one line */
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+
+tr.highlight {                /* the row to draw attention to */
+  background: #15282f;          /* also say it in text (e.g. "Just added"), not colour alone */
+}
+
+td small {                    /* "Over target by 15 min" under a badge */
+  display: block;
+  margin-top: 6px;
+}
+
+td code {                     /* patient codes in tables are quiet */
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+/* Progress bars: <progress class="ctas-3" value="1" max="2"></progress>
+   The class is optional; without it the bar is mint. */
+progress {
+  width: 100%;
+  height: 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--bg);
+  overflow: hidden;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+progress::-webkit-progress-bar {
+  background: var(--bg);
+}
+
+progress::-webkit-progress-value {
+  background: var(--lvl-fg, var(--accent));
+  border-radius: 999px;
+}
+
+progress::-moz-progress-bar {
+  background: var(--lvl-fg, var(--accent));
+  border-radius: 999px;
+}
+
+
+/* ==========================================================================
+   7. SMALL EXTRAS (optional — delete any block you don't use)
+   ========================================================================== */
+
+/* Small heading above a title: <p class="eyebrow">Patient check-in</p> */
+.eyebrow {
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* "● Live · Updated just now":  <p class="live">Live · Updated just now</p> */
+.live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.live::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: pulse 2.4s ease-out 2;   /* stops after about 5 seconds */
+}
+
+@keyframes pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(100, 223, 197, 0.55); }
+  70%  { box-shadow: 0 0 0 8px rgba(100, 223, 197, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(100, 223, 197, 0); }
+}
+
+/* Label + number side by side: <p class="stat">Longest wait <strong>75 min</strong></p>
+   Add class="warn" to turn the number amber. */
+.stat {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  color: var(--text-muted);
+}
+
+.stat strong {
+  color: var(--text);
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+.stat.warn strong {
+  color: var(--warn);
+}
+
+/* Big number: <span class="big">45</span> */
+.big {
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+/* Wait-time circle:
+   <div class="ring"><p class="accent">About</p><strong>45</strong><p class="muted">minutes</p></div>
+   Add class="done" for the "you're being seen" check mark (leave it empty). */
+.ring {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 188px;
+  height: 188px;
+  margin-inline: auto;
+  background: #112b2a;
+  border: 3px solid #2d6b5e;
+  border-radius: 50%;
+}
+
+.ring strong {
+  font-size: 4rem;
+  line-height: 1.05;
+}
+
+.ring.done::after {
+  content: "";
+  width: 60px;
+  height: 30px;
+  margin-top: -10px;
+  border-left: 9px solid var(--accent);
+  border-bottom: 9px solid var(--accent);
+  transform: rotate(-45deg);
+}
+
+/* Bar chart row (dashboard):
+   <div class="bar ctas-3"><span>3 · Urgent</span><progress value="1" max="2"></progress><span>1</span></div> */
+.bar {
+  display: grid;
+  grid-template-columns: 11rem 1fr 2rem;
+  align-items: center;
+  gap: 16px;
+  color: var(--lvl-fg);
+  font-weight: 600;
+}
+
+.bar > :last-child {
+  color: var(--text);
+  text-align: right;
+}
+
+
+/* ==========================================================================
+   8. LAYOUT HELPERS
+   ========================================================================== */
+
+/* Items side by side, wrapping on small screens */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px var(--gap);
+}
+
+.between {                    /* use with .row: push items to the two ends */
+  justify-content: space-between;
+}
+
+/* Cards in a responsive grid. Columns appear and wrap by themselves.
+   Add class="wide" for bigger columns (two across on a laptop). */
+.grid {
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+}
+
+.grid.wide {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+}
+
+/* Push an item to the right end of a row (or the end of a grid) */
+.end {
+  margin-left: auto;
+  justify-content: flex-end;
+}
+
+/* Direct children of a row never get the automatic vertical spacing */
+.row > * {
+  margin-top: 0;
+}
+
+/* Text for screen readers only: still read out, but not shown */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Wrap a wide table so it scrolls sideways on small screens.
+   Keyboard users need to be able to scroll it too:
+   <div class="scroll" tabindex="0" role="region" aria-label="Waiting room"> <table>…</table> </div> */
+.scroll {
+  overflow-x: auto;
+}
+
+.scroll table {
+  min-width: 1000px;
+}
+
+.center {
+  justify-content: center;
+  justify-items: center;
+  text-align: center;
+}
+
+/* Text colours */
+.muted  { color: var(--text-muted); }
+.accent { color: var(--accent); }
+.warn   { color: var(--warn); }
+
+
+/* ==========================================================================
+   9. SMALL SCREENS
+   ========================================================================== */
+@media (max-width: 720px) {
+  body > header small {
+    display: none;
+  }
+
+  /* Move the nav links onto their own full-width row */
+  body > header nav {
+    order: 3;
+    width: 100%;
+    margin: 0;
+  }
+
+  main.narrow article {
+    padding: 28px 20px;
+  }
+
+  .bar {
+    grid-template-columns: 7rem 1fr 2rem;
+    gap: 10px;
+  }
+}
+
+/* Windows High Contrast mode removes background colours, so add borders */
+@media (forced-colors: active) {
+  .brand::before,
+  progress {
+    border: 2px solid CanvasText;
+  }
+
+  progress::-webkit-progress-value { background: Highlight; }
+  progress::-moz-progress-bar      { background: Highlight; }
+
+  button.tab[aria-pressed="true"],
+  button.level[aria-pressed="true"] {
+    border: 3px solid Highlight;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live::before {
+    animation: none;
+  }
+}
