@@ -6,42 +6,47 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Staff sign in – Triage</title>
   <link rel="stylesheet" href="style.css" />
-  </head>
+</head>
 
 <body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
   <!-- Top bar -->
   <header>
     <a class="brand" href="index.html">Triage</a>
     <small>Staff workspace</small>
   </header>
-  
-  <main class="narrow">
+
+  <main id="main" class="narrow">
     <!-- Sign-in card -->
     <article>
       <header class="center">
-        <span class="brand">Triage</span>
+        <span class="brand" aria-hidden="true">Triage</span>
         <h1>Staff sign in</h1>
         <p>For triage and emergency staff only.</p>
       </header>
-  
+
       <form id="sign-in-form">
         <label>
           Staff email
           <input type="email" name="email" autocomplete="username" required />
         </label>
-  
+
         <label>
           Password
           <input type="password" name="password" autocomplete="current-password" required />
         </label>
-  
+
+        <!-- Shown when sign-in fails. role="alert" makes screen readers read it out. -->
+        <p id="form-error" role="alert" hidden></p>
+
         <button class="large" type="submit">Sign in</button>
       </form>
-  
+
       <footer class="center">Accounts are created by the charge nurse.</footer>
     </article>
   </main>
-  
+
   <script>
     const form = document.getElementById("sign-in-form");
 
@@ -51,11 +56,16 @@
 
       const email = form.elements.email.value;
       const password = form.elements.password.value;
+      const errorBox = document.getElementById("form-error");
 
       // TODO: check the email and password here, then send the
       // staff member to the queue page.
+      //
+      // If the sign-in fails, show a message like this:
+      //   errorBox.textContent = "Email or password is incorrect.";
+      //   errorBox.hidden = false;
     });
   </script>
-  </body>
+</body>
 
 </html>

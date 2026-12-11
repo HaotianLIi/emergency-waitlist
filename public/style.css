@@ -11,6 +11,18 @@
    To add a new page, use normal HTML elements and it will match.
    Sections 6 and 7 are optional: delete any block you don't use.
 
+   ACCESSIBILITY CHECKLIST FOR NEW PAGES (WCAG 2.2 AA)
+     - Start with <html lang="en"> and give each page its own <title>.
+     - One <h1> per page, then <h2>, <h3> in order (don't skip a level).
+     - Every input sits inside a <label>. Icon-only buttons need aria-label.
+     - Never show information with colour alone: keep the words
+       ("Over target", "4 · Less urgent") as text.
+     - If a page has more than one <aside> or <nav>, give each an aria-label.
+     - Wrap wide tables in <div class="scroll" tabindex="0" role="region"
+       aria-label="…"> so they can be scrolled on a phone and by keyboard.
+     - Error messages go in an element with role="alert".
+     - Test by pressing Tab: you should always see where the focus is.
+
    CONTENTS
      1. Variables (colours, fonts, sizes)
      2. CTAS levels and badges
@@ -37,6 +49,7 @@
   --surface-2: #1a2a38;        /* raised parts inside cards */
   --border: #223446;
   --border-strong: #2e4358;
+  --border-input: #667d96;     /* borders of inputs/buttons: 3:1 contrast (WCAG 1.4.11) */
   --text: #f1f5f9;
   --text-muted: #9aaabb;
   --accent: #64dfc5;           /* mint: buttons, links, highlights */
@@ -110,9 +123,19 @@
   box-sizing: border-box;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;   /* stops iPhones enlarging text when rotated */
+  text-size-adjust: 100%;
+}
+
+[hidden] {
+  display: none !important;
+}
+
 body {
   margin: 0;
   min-height: 100vh;
+  min-height: 100dvh;
   background: var(--bg);
   color: var(--text);
   font-family: var(--font);
@@ -160,6 +183,24 @@ img, svg, canvas {
   outline-offset: 2px;
 }
 
+/* "Skip to main content" link: hidden until a keyboard user tabs to it.
+   <a class="skip-link" href="#main">Skip to main content</a>  (and <main id="main">) */
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 16px;
+  z-index: 10;
+  padding: 10px 16px;
+  background: var(--accent);
+  color: var(--accent-dark);
+  border-radius: var(--radius);
+  font-weight: 600;
+}
+
+.skip-link:focus {
+  top: 12px;
+}
+
 
 /* ==========================================================================
    4. PAGE STRUCTURE
@@ -203,18 +244,18 @@ body > header small {
   text-decoration: none;
 }
 
+/* The plus sign is drawn with backgrounds, not text, so screen readers
+   only hear "Triage" and not "plus Triage". */
 .brand::before {
-  content: "+";
-  display: grid;
-  place-items: center;
+  content: "";
+  flex: none;
   width: 32px;
   height: 32px;
   border-radius: 9px;
-  background: var(--accent);
-  color: var(--accent-dark);
-  font-size: 1.5rem;
-  font-weight: 700;
-  line-height: 1;
+  background:
+    linear-gradient(var(--accent-dark), var(--accent-dark)) center / 14px 3px no-repeat,
+    linear-gradient(var(--accent-dark), var(--accent-dark)) center / 3px 14px no-repeat,
+    var(--accent);
 }
 
 /* Navigation links in the top bar.
@@ -309,10 +350,12 @@ aside {
   color: #e6d9c5;
 }
 
+aside h2,
 aside h3 {
   margin-bottom: 4px;
   color: var(--warn-title);
   font-size: 1.1rem;
+  font-weight: 600;
 }
 
 aside.info {
@@ -321,6 +364,7 @@ aside.info {
   color: var(--text-muted);
 }
 
+aside.info h2,
 aside.info h3 {
   color: var(--text);
 }
@@ -328,6 +372,17 @@ aside.info h3 {
 footer {
   color: var(--text-muted);
   font-size: 0.95rem;
+}
+
+/* Error messages: <p role="alert" hidden></p>, then set its text in JavaScript
+   and remove hidden. Screen readers announce it automatically.
+   Say what went wrong in words, e.g. "Email or password is incorrect." */
+[role="alert"] {
+  padding: 12px 16px;
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-border);
+  border-radius: var(--radius);
+  color: var(--warn-title);
 }
 
 
@@ -377,7 +432,7 @@ textarea {
   padding: 0 16px;
   background: var(--bg);
   color: var(--text);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border-input);
   border-radius: var(--radius);
   font: inherit;
   font-weight: 400;
@@ -471,7 +526,7 @@ button.secondary {            /* Copy code */
 button.outline {              /* Sign out, Left */
   background: transparent;
   color: var(--text-muted);
-  border-color: var(--border-strong);
+  border-color: var(--border-input);
 }
 
 button.outline:hover:not(:disabled) {
@@ -495,7 +550,7 @@ button.level {
   padding: 0;
   background: var(--bg);
   color: var(--lvl-fg, var(--text));
-  border-color: var(--border-strong);
+  border-color: var(--border-input);
 }
 
 button.level[aria-pressed="true"] {
@@ -514,6 +569,7 @@ button.tab {
 button.tab[aria-pressed="true"] {
   background: var(--accent-soft);
   color: var(--accent);
+  box-shadow: inset 0 -3px 0 var(--accent);   /* a shape, not just a colour */
 }
 
 
@@ -550,7 +606,7 @@ tbody tr:last-child td {
 }
 
 tr.highlight {                /* the row to draw attention to */
-  background: #15282f;
+  background: #15282f;          /* also say it in text (e.g. "Just added"), not colour alone */
 }
 
 td small {                    /* "Over target by 15 min" under a badge */
@@ -619,7 +675,7 @@ progress::-moz-progress-bar {
   height: 10px;
   border-radius: 50%;
   background: var(--accent);
-  animation: pulse 2.4s ease-out infinite;
+  animation: pulse 2.4s ease-out 2;   /* stops after about 5 seconds */
 }
 
 @keyframes pulse {
@@ -711,7 +767,9 @@ progress::-moz-progress-bar {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
 }
 
-/* Wrap a wide table so it scrolls sideways on small screens */
+/* Wrap a wide table so it scrolls sideways on small screens.
+   Keyboard users need to be able to scroll it too:
+   <div class="scroll" tabindex="0" role="region" aria-label="Waiting room"> <table>…</table> </div> */
 .scroll {
   overflow-x: auto;
 }
@@ -754,6 +812,22 @@ progress::-moz-progress-bar {
   .bar {
     grid-template-columns: 7rem 1fr 2rem;
     gap: 10px;
+  }
+}
+
+/* Windows High Contrast mode removes background colours, so add borders */
+@media (forced-colors: active) {
+  .brand::before,
+  progress {
+    border: 2px solid CanvasText;
+  }
+
+  progress::-webkit-progress-value { background: Highlight; }
+  progress::-moz-progress-bar      { background: Highlight; }
+
+  button.tab[aria-pressed="true"],
+  button.level[aria-pressed="true"] {
+    border: 3px solid Highlight;
   }
 }
 
