@@ -9,6 +9,7 @@ const adminRoutes = require("./routes/admin");
 
 const app = express();
 app.use(express.json());
+app.use("/api/patient", require("./routes/patient"));
 app.use(express.static(path.join(__dirname, "public")));
 
 
