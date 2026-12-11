@@ -13,7 +13,7 @@ app.use(express.static(path.join(__dirname, "public")));
 
 
 // Staff api
-app.use("api/admin", adminRoutes);
+app.use("/api/admin", adminRoutes);
 
 //List all patient
 app.get("/patients", async (req, res) => {
