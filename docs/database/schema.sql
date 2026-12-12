@@ -46,12 +46,12 @@ CREATE TABLE visits (
     patient_id INT NOT NULL REFERENCES patients(patient_id),
     added_by INT NOT NULL REFERENCES staff(staff_id),
     pain_level SMALLINT,
-    status VARCHAR(11) NOT NULL DEFAULT 'active',
+    status VARCHAR(11) NOT NULL DEFAULT 'waiting',
     registered_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     closed_at TIMESTAMPTZ,
     treatment_notes TEXT,
     CHECK (pain_level BETWEEN 0 AND 10),
-    CHECK (status IN ('active', 'in_progress', 'inactive'))
+    CHECK (status IN ('waiting', 'in_progress', 'closed'))
 );
 
 -- Injury categories shown as checkboxes on the patient page
@@ -104,7 +104,7 @@ INSERT INTO patients (health_card_number, full_name, date_of_birth, allergies, m
 
 -- Sam Patel's earlier visit (history)
 INSERT INTO visits (patient_id, added_by, ctas_level, pain_level, status, registered_at, closed_at, treatment_notes) VALUES
-    (2, 1, 4, 5, 'inactive', '2026-09-14 10:05:00-04', '2026-09-14 11:20:00-04', 'Sprained right ankle. X-ray clear. Brace and rest.');
+    (2, 1, 4, 5, 'closed', '2026-09-14 10:05:00-04', '2026-09-14 11:20:00-04', 'Sprained right ankle. X-ray clear. Brace and rest.');
 
 -- Today's visits use times relative to NOW(), so the queue looks the same whenever you run this script
 INSERT INTO visits (patient_id, added_by, ctas_level, pain_level, registered_at) VALUES

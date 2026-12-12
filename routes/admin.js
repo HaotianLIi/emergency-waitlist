@@ -51,7 +51,7 @@ router.post("/patients", async (req, res) => {
 
     // One waiting visit per patient
     const waiting = await pool.query(
-      "SELECT visit_id FROM visits WHERE patient_id = $1 AND status = 'active'",
+      "SELECT visit_id FROM visits WHERE patient_id = $1 AND status = 'waiting'",
       [patientId],
     );
     if (waiting.rows.length > 0) {
@@ -81,7 +81,7 @@ router.patch("/visits/:id/level", async (req, res) => {
 
   try {
     const visit = await pool.query(
-      "SELECT ctas_level FROM visits WHERE visit_id = $1 AND status = 'active'",
+      "SELECT ctas_level FROM visits WHERE visit_id = $1 AND status = 'waiting'",
       [id],
     );
     if (visit.rows.length === 0) {
@@ -107,14 +107,14 @@ router.patch("/visits/:id/level", async (req, res) => {
 async function closeVisit(req, res, notes) {
   try {
     const result = await pool.query(
-      `UPDATE visits SET status = 'inactive', closed_at = NOW(), treatment_notes = $1
-       WHERE visit_id = $2 AND status = 'active'`,
+      `UPDATE visits SET status = 'closed', closed_at = NOW(), treatment_notes = $1
+       WHERE visit_id = $2 AND status = 'waiting'`,
       [notes, Number(req.params.id)],
     );
     if (result.rowCount === 0) {
       return res.status(404).json({ error: "No waiting visit with that id" });
     }
-    res.json({ visitId: Number(req.params.id), status: "inactive" });
+    res.json({ visitId: Number(req.params.id), status: "closed" });
   } catch (err) {
     console.error("Database error:", err.message);
     res.status(500).json({ error: "Server error" });

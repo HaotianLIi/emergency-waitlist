@@ -12,7 +12,7 @@ const QUEUE_SQL = `
   FROM VISITS v
   JOIN PATIENTS p ON p.patient_id = v.patient_id
   JOIN PRIORITIES pr ON pr.ctas_level = v.ctas_level
-  WHERE v.status = 'active'
+  WHERE v.status = 'waiting'
   ORDER BY v.ctas_level = 1 DESC,
            EXTRACT(EPOCH FROM NOW() - v.registered_at) / 60 / NULLIF(pr.target_minutes, 0) DESC,
            v.registered_at;
@@ -32,12 +32,7 @@ async function getWait(visitId) {
     return null;
   }
   const waitMinutes = Math.round((index * WAIT_MINUTES_PER_AHEAD) / WAIT_ROUND_TO) * WAIT_ROUND_TO;
-  return {
-    visitId: id,
-    position: index + 1,
-    waitMinutes,
-    waitText: `about ${waitMinutes} min`
-  };
+  return { visitId: id, position: index + 1, waitMinutes };
 }
 
 // Over CTAS target minutes
