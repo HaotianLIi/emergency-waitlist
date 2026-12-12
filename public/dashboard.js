@@ -3,9 +3,12 @@
 /* ==========================================================================
    dashboard.js — Triage dashboard (patient queue)
 
+   Needs queue.js loaded first. That file holds the CTAS levels, the queue
+   order, and the data (the api) that is shared with the patient wait screen.
+
    HOW THIS FILE IS ORGANISED
-     1. Settings         – CTAS levels, targets, how often to refresh
-     2. Data (the api)   – the ONLY part that talks to the database
+     1. Settings         – how often to refresh
+     2. (moved)          – the data now lives in queue.js
      3. Helper functions – small calculations (minutes waited, pain label…)
      4. Drawing the page – turns the data into rows and cards
      5. Button actions   – what happens when staff click something
@@ -15,152 +18,13 @@
 /* ==========================================================================
    1. SETTINGS
    ========================================================================== */
-const LEVELS = {
-  1: { name: "Resuscitation", target: 0 }, // target = minutes the patient should wait at most
-  2: { name: "Emergent", target: 15 },
-  3: { name: "Urgent", target: 30 },
-  4: { name: "Less urgent", target: 60 },
-  5: { name: "Non-urgent", target: 120 },
-};
-const LEVEL_NUMBERS = Object.keys(LEVELS).map(Number); // [1, 2, 3, 4, 5]
-
-const MINUTES_PER_PATIENT = 15; // used for the "Est. wait" guess
 const REFRESH_SECONDS = 30; // how often the page reloads the queue
 
 /* ==========================================================================
-   2. DATA — this is the only section that needs to change when you connect
-      the SQL database.
-
-   Each patient is an object like this:
-     id         number           unique id
-     name       text
-     checkedIn  Date             when the patient checked in
-     pain       number 0–10
-     injuries   array of text    e.g. ["Chest", "Breathing"]
-     level      1–5 or null      null = no CTAS level yet
-     status     "awaiting"       checked in, no level yet
-                "waiting"        has a level, waiting to be seen
-                "treated"        finished
-                "left"           left without being seen
+   2. DATA
+   The patient list, the api (getPatients / setLevel / setStatus) and the
+   queue order (sortQueue, waitingQueue, estimatedMinutes) are in queue.js.
    ========================================================================== */
-
-// --- Sample data, so the page works before the database is connected ------
-function minutesAgo(minutes) {
-  return new Date(Date.now() - minutes * 60000);
-}
-
-const samplePatients = [
-  {
-    id: 1,
-    name: "Alex Chen",
-    checkedIn: minutesAgo(2),
-    pain: 9,
-    injuries: ["Chest", "Breathing"],
-    level: 1,
-    status: "waiting",
-  },
-  {
-    id: 2,
-    name: "Sam Patel",
-    checkedIn: minutesAgo(75),
-    pain: 6,
-    injuries: ["Limb or fracture"],
-    level: 4,
-    status: "waiting",
-  },
-  {
-    id: 3,
-    name: "Maria Lopez",
-    checkedIn: minutesAgo(18),
-    pain: 8,
-    injuries: ["Abdominal"],
-    level: 2,
-    status: "waiting",
-  },
-  {
-    id: 4,
-    name: "Jordan Lee",
-    checkedIn: minutesAgo(12),
-    pain: 4,
-    injuries: ["Limb or fracture", "Bleeding"],
-    level: 3,
-    status: "waiting",
-  },
-  {
-    id: 5,
-    name: "Priya Singh",
-    checkedIn: minutesAgo(30),
-    pain: 2,
-    injuries: ["Other"],
-    level: 5,
-    status: "waiting",
-  },
-  {
-    id: 6,
-    name: "Chris Wong",
-    checkedIn: minutesAgo(8),
-    pain: 7,
-    injuries: ["Head"],
-    level: null,
-    status: "awaiting",
-  },
-  {
-    id: 7,
-    name: "Ana Silva",
-    checkedIn: minutesAgo(5),
-    pain: 3,
-    injuries: ["Limb or fracture"],
-    level: null,
-    status: "awaiting",
-  },
-];
-
-// --- The three things the dashboard asks the database to do ---------------
-// Right now they use the sample list above. To use your real database, make
-// each function call your server with fetch() instead. For example:
-//
-//   async getPatients() {
-//     const response = await fetch("/api/patients");
-//     const rows = await response.json();
-//     return rows.map(function (row) {
-//       return {
-//         id: row.id,
-//         name: row.name,
-//         checkedIn: new Date(row.checked_in),   // change these names to
-//         pain: row.pain_level,                  // match YOUR table columns
-//         injuries: row.injuries.split(","),
-//         level: row.ctas_level,
-//         status: row.status,
-//       };
-//     });
-//   },
-//
-//   async setLevel(id, level) {
-//     await fetch("/api/patients/" + id + "/level", {
-//       method: "POST",
-//       headers: { "Content-Type": "application/json" },
-//       body: JSON.stringify({ level: level }),
-//     });
-//   },
-const api = {
-  // Get every patient who is checked in and not finished yet
-  async getPatients() {
-    return samplePatients;
-  },
-
-  // Give a patient a CTAS level and move them to the waiting room
-  async setLevel(id, level) {
-    const patient = samplePatients.find((p) => p.id === id);
-    patient.level = level;
-    patient.status = "waiting";
-  },
-
-  // Mark a patient as "treated" or "left"
-  async setStatus(id, status) {
-    const patient = samplePatients.find((p) => p.id === id);
-    patient.status = status;
-  },
-};
 
 /* ==========================================================================
    3. HELPER FUNCTIONS
@@ -202,14 +66,6 @@ function painText(pain) {
 
 function formatTime(date) {
   return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-}
-
-// Order patients will be seen: most urgent level first, then who arrived first.
-// (Change this one function if your class wants a different rule.)
-function sortQueue(list) {
-  return [...list].sort(function (a, b) {
-    return a.level - b.level || a.checkedIn - b.checkedIn;
-  });
 }
 
 // Copy one of the <template> blocks from dashboard.html
@@ -262,7 +118,7 @@ function confirmAction(title, message, yesLabel) {
    4. DRAWING THE PAGE
    ========================================================================== */
 function render() {
-  const queue = sortQueue(patients.filter((p) => p.status === "waiting"));
+  const queue = waitingQueue(patients);
   renderSummary(queue);
   renderAwaiting();
   renderWaitingRoom(queue);
@@ -374,7 +230,7 @@ function renderWaitingRoom(queue) {
       estimate.textContent = "Next";
       estimate.classList.add("accent");
     } else {
-      estimate.textContent = "About " + (position - 1) * MINUTES_PER_PATIENT + " min";
+      estimate.textContent = "About " + estimatedMinutes(position) + " min";
     }
 
     row

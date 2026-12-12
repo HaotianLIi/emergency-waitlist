@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Your wait – Triage</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="queue.js" defer></script>
+    <script src="wait.js" defer></script>
+</head>
+
+<body>
+    <a class="skip-link" href="#main">Skip to main content</a>
+
+    <main id="main" class="phone screen">
+        <p class="brand">Triage</p>
+
+        <div>
+            <p class="eyebrow">Patient check-in</p>
+            <h1>You’re checked in</h1>
+            <p id="who"></p>
+        </div>
+
+        <!-- Shown if the page can't reach the server -->
+        <p id="page-error" role="alert" hidden></p>
+
+        <!-- The wait-time card (filled in by wait.js) -->
+        <article id="wait-card" hidden>
+            <h2 class="eyebrow muted center">Your estimated wait</h2>
+
+            <!-- Normally "About / 45 / minutes". When it is your turn it says "You’re next." -->
+            <div class="ring" id="ring">
+                <p class="accent" id="ring-top"></p>
+                <strong id="ring-main"></strong>
+                <p class="muted" id="ring-bottom"></p>
+            </div>
+
+            <div class="strip row between">
+                <strong id="strip-main"></strong>
+                <span class="muted" id="live-status">Updated just now</span>
+            </div>
+        </article>
+
+        <!-- Shown instead of the wait-time card when there is no place in the queue to show -->
+        <article id="unavailable" hidden>
+            <h2 id="unavailable-title">We can’t show your wait</h2>
+            <p id="unavailable-text"></p>
+        </article>
+
+        <aside class="info" aria-labelledby="guide-title">
+            <h2 id="guide-title">A guide, not a guarantee</h2>
+            <p>Your place can change if someone more urgent arrives.</p>
+        </aside>
+
+        <aside aria-labelledby="worse-title">
+            <h2 id="worse-title">Feeling worse?</h2>
+            <p>Tell the triage desk right away if your symptoms change.</p>
+        </aside>
+
+        <div class="bottom">
+            <!-- TODO: change register.html to the name of your patient register page -->
+            <a class="button outline large full" href="register.html">Sign out</a>
+        </div>
+    </main>
+
+    <!-- Screen readers read this out when the wait changes (nothing is shown) -->
+    <p class="visually-hidden" id="announcer" role="status"></p>
+</body>
+
+</html>

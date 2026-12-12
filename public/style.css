@@ -1,5 +1,5 @@
 /* ==========================================================================
-   TRIAGE — style.css
+   TRIAGE — styles.css
 
    HOW THIS FILE WORKS
    Most things are styled by HTML ELEMENT, not by class. If you write
@@ -298,7 +298,14 @@ main.narrow {                 /* sign-in page */
   padding-top: 8vh;
 }
 
-main.phone {                  /* patient screens */
+main.screen {                 /* add to main.phone: fill the screen height */
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+main.phone {                  /* narrow single column: forms and patient screens */
   max-width: 544px;
 }
 
@@ -422,6 +429,22 @@ legend {
   font-weight: 600;
 }
 
+/* Hint under a question:  <legend>Where is it sore? <small>Choose all that apply.</small></legend> */
+legend small {
+  display: block;
+  margin-top: 4px;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+/* Step number in front of a question: <span class="step" aria-hidden="true">01</span> */
+.step {
+  margin-right: 16px;
+  color: var(--accent);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
 label {
   display: grid;
   gap: 8px;
@@ -497,6 +520,12 @@ label:has(input[type="checkbox"]:checked),
 label:has(input[type="radio"]:checked) {
   background: var(--accent-soft);
   border-color: var(--accent);
+}
+
+/* A CTAS option (<label class="ctas-3">) uses that level's colours when chosen */
+label[class*="ctas-"]:has(input:checked) {
+  background: var(--lvl-bg);
+  border-color: var(--lvl-fg);
 }
 
 /* --- Buttons: a plain <button> is the main (mint) button ------------------
@@ -704,6 +733,7 @@ progress::-moz-progress-bar {
 
 /* Small heading above a title: <p class="eyebrow">Patient check-in</p> */
 .eyebrow {
+  margin-bottom: 8px;
   color: var(--accent);
   font-size: 0.85rem;
   font-weight: 600;
@@ -754,6 +784,15 @@ progress::-moz-progress-bar {
   color: var(--warn);
 }
 
+/* Rounded strip inside a card: <div class="strip row between"><strong>#4 in queue</strong>…</div> */
+.strip {
+  margin-top: 28px;
+  padding: 14px 18px;
+  background: var(--surface-2);
+  border-radius: var(--radius);
+  text-align: left;
+}
+
 /* Big number: <span class="big">45</span> */
 .big {
   font-size: 2.5rem;
@@ -780,6 +819,14 @@ progress::-moz-progress-bar {
 .ring strong {
   font-size: 4rem;
   line-height: 1.05;
+}
+
+/* Words instead of a number: <div class="ring small"><strong>You’re next.</strong></div> */
+.ring.small strong {
+  padding: 0 24px;
+  font-size: 1.9rem;
+  line-height: 1.15;
+  text-align: center;
 }
 
 .ring.done::after {
@@ -825,6 +872,10 @@ progress::-moz-progress-bar {
   justify-content: space-between;
 }
 
+.loose {                      /* more space between the parts of a form */
+  gap: 32px;
+}
+
 /* Cards in a responsive grid. Columns appear and wrap by themselves.
    Add class="wide" for bigger columns (two across on a laptop). */
 .grid {
@@ -837,10 +888,35 @@ progress::-moz-progress-bar {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
 }
 
+/* Small tappable choices (checkbox chips): always two across,
+   one per line only on very narrow phones */
+.grid.compact {
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 340px) {
+  .grid.compact {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* One choice per line (radio lists) */
+.grid.one {
+  gap: 10px;
+  grid-template-columns: 1fr;
+}
+
 /* Push an item to the right end of a row (or the end of a grid) */
 .end {
   margin-left: auto;
   justify-content: flex-end;
+}
+
+/* Push an item to the bottom of a full-height screen (main.screen) */
+.bottom {
+  margin-top: auto;
+  padding-top: var(--gap);
 }
 
 /* Rooms: two cards across on a laptop, one on a phone */
