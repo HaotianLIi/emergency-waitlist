@@ -166,7 +166,7 @@ small {
   color: var(--text-muted);
 }
 
-/* <code>QXT</code> is used for patient codes */
+/* <code>123</code> is used for visit ids */
 code {
   font-family: inherit;
   font-weight: 700;
@@ -694,7 +694,7 @@ td small {                    /* "Over target by 15 min" under a badge */
   margin-top: 6px;
 }
 
-td code {                     /* patient codes in tables are quiet */
+td code {                     /* visit ids in tables are quiet */
   color: var(--text-muted);
   font-weight: 500;
 }
@@ -919,6 +919,25 @@ progress::-moz-progress-bar {
   padding-top: var(--gap);
 }
 
+/* Rooms: two cards across on a laptop, one on a phone */
+.rooms {
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* One room slot inside the Rooms grid */
+.room-slot {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  padding: var(--gap);
+}
+
+.room-slot h3 {
+  margin-top: 0;
+}
+
 /* Direct children of a row never get the automatic vertical spacing */
 .row > * {
   margin-top: 0;
@@ -982,6 +1001,10 @@ progress::-moz-progress-bar {
   .bar {
     grid-template-columns: 7rem 1fr 2rem;
     gap: 10px;
+  }
+
+  .rooms {
+    grid-template-columns: 1fr;
   }
 }
 

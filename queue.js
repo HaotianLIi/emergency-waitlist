@@ -7,12 +7,12 @@ const WAIT_ROUND_TO = 5;
 
 // Order: db.md section 5
 const QUEUE_SQL = `
-  SELECT v.visit_id, v.code, p.full_name, v.ctas_level, pr.name, pr.target_minutes,
+  SELECT v.visit_id, p.full_name, v.ctas_level, pr.name, pr.target_minutes,
          ROUND(EXTRACT(EPOCH FROM NOW() - v.registered_at) / 60) AS minutes_waited
   FROM VISITS v
   JOIN PATIENTS p ON p.patient_id = v.patient_id
   JOIN PRIORITIES pr ON pr.ctas_level = v.ctas_level
-  WHERE v.status = 'active'
+  WHERE v.status = 'waiting'
   ORDER BY v.ctas_level = 1 DESC,
            EXTRACT(EPOCH FROM NOW() - v.registered_at) / 60 / NULLIF(pr.target_minutes, 0) DESC,
            v.registered_at;
@@ -24,19 +24,15 @@ async function getQueue() {
 }
 
 // Position and wait estimate
-async function getWait(code) {
+async function getWait(visitId) {
   const queue = await getQueue();
-  const index = queue.findIndex((row) => row.code === code);
+  const id = Number(visitId);
+  const index = queue.findIndex((row) => row.visit_id === id);
   if (index === -1) {
     return null;
   }
   const waitMinutes = Math.round((index * WAIT_MINUTES_PER_AHEAD) / WAIT_ROUND_TO) * WAIT_ROUND_TO;
-  return {
-    code,
-    position: index + 1,
-    waitMinutes,
-    waitText: `about ${waitMinutes} min`
-  };
+  return { visitId: id, position: index + 1, waitMinutes };
 }
 
 // Over CTAS target minutes

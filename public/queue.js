@@ -53,11 +53,10 @@ function estimatedMinutes(position) {
    Each patient is an object like this:
      id         number           unique id
      name       text
-     code       text             the 3-letter code (e.g. "QXT")
      checkedIn  Date             when the patient checked in
-     pain       number 0–10
+     pain       number 0-10
      injuries   array of text    e.g. ["Chest", "Respiratory"]
-     level      1–5 or null      null = no CTAS level yet
+     level      1-5 or null      null = no CTAS level yet
      status     "awaiting"       checked in, no level yet
                 "waiting"        has a level, waiting to be seen
                 "treated"        finished
@@ -73,7 +72,6 @@ const samplePatients = [
   {
     id: 1,
     name: "Alex Chen",
-    code: "MRV",
     checkedIn: minutesAgo(2),
     pain: 9,
     injuries: ["Chest", "Respiratory"],
@@ -83,7 +81,6 @@ const samplePatients = [
   {
     id: 2,
     name: "Sam Patel",
-    code: "HBD",
     checkedIn: minutesAgo(75),
     pain: 6,
     injuries: ["Limb or fracture"],
@@ -93,7 +90,6 @@ const samplePatients = [
   {
     id: 3,
     name: "Maria Lopez",
-    code: "KZT",
     checkedIn: minutesAgo(18),
     pain: 8,
     injuries: ["Abdominal"],
@@ -103,7 +99,6 @@ const samplePatients = [
   {
     id: 4,
     name: "Jordan Lee",
-    code: "QXT",
     checkedIn: minutesAgo(12),
     pain: 4,
     injuries: ["Limb or fracture", "Bleeding"],
@@ -113,7 +108,6 @@ const samplePatients = [
   {
     id: 5,
     name: "Priya Singh",
-    code: "WEL",
     checkedIn: minutesAgo(30),
     pain: 2,
     injuries: ["Other"],
@@ -123,7 +117,6 @@ const samplePatients = [
   {
     id: 6,
     name: "Chris Wong",
-    code: "LMB",
     checkedIn: minutesAgo(8),
     pain: 7,
     injuries: ["Head"],
@@ -133,7 +126,6 @@ const samplePatients = [
   {
     id: 7,
     name: "Ana Silva",
-    code: "TRQ",
     checkedIn: minutesAgo(5),
     pain: 3,
     injuries: ["Limb or fracture"],
@@ -147,15 +139,14 @@ const samplePatients = [
 // each function call your server with fetch() instead. For example:
 //
 //   async getPatients() {
-//     const response = await fetch("/api/patients");
+//     const response = await fetch("/api/admin/queue");
 //     const rows = await response.json();
 //     return rows.map(function (row) {
 //       return {
-//         id: row.id,
-//         name: row.name,
-//         code: row.code,
-//         checkedIn: new Date(row.checked_in),   // change these names to
-//         pain: row.pain_level,                  // match YOUR table columns
+//         id: row.visit_id,
+//         name: row.full_name,
+//         checkedIn: new Date(row.registered_at),   // match YOUR columns
+//         pain: row.pain_level,
 //         injuries: row.injuries.split(","),
 //         level: row.ctas_level,
 //         status: row.status,
@@ -164,17 +155,18 @@ const samplePatients = [
 //   },
 //
 //   async setLevel(id, level) {
-//     await fetch("/api/patients/" + id + "/level", {
-//       method: "POST",
+//     await fetch("/api/admin/visits/" + id + "/level", {
+//       method: "PATCH",
 //       headers: { "Content-Type": "application/json" },
-//       body: JSON.stringify({ level: level }),
+//       body: JSON.stringify({ ctasLevel: level }),
 //     });
 //   },
 //
-//   async getPlace(code) {
-//     const response = await fetch("/api/place?code=" + encodeURIComponent(code));
+//   async getWait(visitId) {
+//     const response = await fetch("/api/patient/wait/" + visitId);
 //     if (response.status === 404) return null;
-//     return await response.json();     // { name, code, status, position }
+//     const body = await response.json();
+//     return body.visit;     // { visitId, status, position?, waitMinutes? }
 //   },
 const api = {
   // STAFF: get every patient who is checked in and not finished yet
@@ -196,24 +188,17 @@ const api = {
   },
 
   // PATIENT: where am I in the queue?
-  //   Gives back { name, code, status, position } for the patient with this
-  //   code, or null if there isn't one.
-  //   position is 1, 2, 3 … for patients in the waiting room, otherwise null.
-  //
+  //   Calls GET /api/patient/wait/:visitId and gives back
+  //     { visitId, status, position, waitMinutes }  while waiting
+  //     { visitId, status: "in_progress" | "closed" }  otherwise
+  //   or null when the server knows no such visit.
   //   The patient page only gets its OWN details. It never receives the whole
   //   patient list, because patients must not see each other's information.
-  //   With a real database, work out the position on the server using the
-  //   same order as sortQueue() above.
-  async getPlace(code) {
-    const patient = samplePatients.find((p) => p.code === code);
-    if (!patient) return null;
-
-    const index = waitingQueue(samplePatients).indexOf(patient);
-    return {
-      name: patient.name,
-      code: patient.code,
-      status: patient.status,
-      position: index === -1 ? null : index + 1,
-    };
+  //   The server works out the position using the same order as sortQueue().
+  async getWait(visitId) {
+    const response = await fetch("/api/patient/wait/" + encodeURIComponent(visitId));
+    if (!response.ok) return null;
+    const body = await response.json();
+    return body.visit;
   },
 };

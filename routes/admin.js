@@ -7,8 +7,6 @@ const router = express.Router();
 
 // No staff sign-in yet, so every action is recorded as staff member 1 (Dana Morgan)
 const STAFF_ID = 1;
-// No I or O: they are easy to mix up with 1 and 0
-const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 
 // GET /api/admin/queue: waiting patients in priority order
 router.get("/queue", async (req, res) => {
@@ -28,21 +26,26 @@ router.get("/queue", async (req, res) => {
   }
 });
 
-// A random 3-letter code that no waiting patient is using
-async function newCode() {
-  const { rows } = await pool.query("SELECT code FROM visits WHERE status = 'active'");
-  const used = rows.map((row) => row.code);
-  let code;
-  do {
-    code = "";
-    for (let i = 0; i < 3; i++) {
-      code += LETTERS[Math.floor(Math.random() * LETTERS.length)];
-    }
-  } while (used.includes(code));
-  return code;
-}
+// GET /api/admin/visits/in-progress: patients currently being seen, oldest first
+// Defined before the PATCH param routes, so the literal path is never swallowed
+router.get("/visits/in-progress", async (req, res) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT v.visit_id, p.full_name, v.ctas_level,
+              ROUND(EXTRACT(EPOCH FROM NOW() - v.registered_at) / 60) AS minutes_waited
+       FROM visits v
+       JOIN patients p ON p.patient_id = v.patient_id
+       WHERE v.status = 'in_progress'
+       ORDER BY v.registered_at`,
+    );
+    res.json(rows.map((row) => ({ ...row, minutes_waited: Number(row.minutes_waited) })));
+  } catch (err) {
+    console.error("Database error:", err.message);
+    res.status(500).json({ error: "Server error" });
+  }
+});
 
-// POST /api/admin/patients: add a patient, start a visit, return the code
+// POST /api/admin/patients: add a patient, start a visit, return the visit id
 router.post("/patients", async (req, res) => {
   const { fullName, dateOfBirth, healthCard, ctasLevel } = req.body;
   const level = Number(ctasLevel);
@@ -67,21 +70,20 @@ router.post("/patients", async (req, res) => {
 
     // One waiting visit per patient
     const waiting = await pool.query(
-      "SELECT code FROM visits WHERE patient_id = $1 AND status = 'active'",
+      "SELECT visit_id FROM visits WHERE patient_id = $1 AND status = 'waiting'",
       [patientId],
     );
     if (waiting.rows.length > 0) {
       return res
         .status(409)
-        .json({ error: `This patient is already waiting (code ${waiting.rows[0].code})` });
+        .json({ error: `This patient is already waiting (visit ${waiting.rows[0].visit_id})` });
     }
 
-    const code = await newCode();
-    await pool.query(
-      "INSERT INTO visits (patient_id, added_by, ctas_level, code) VALUES ($1, $2, $3, $4)",
-      [patientId, STAFF_ID, level, code],
+    const created = await pool.query(
+      "INSERT INTO visits (patient_id, added_by, ctas_level) VALUES ($1, $2, $3) RETURNING visit_id",
+      [patientId, STAFF_ID, level],
     );
-    res.status(201).json({ code });
+    res.status(201).json({ visitId: created.rows[0].visit_id });
   } catch (err) {
     console.error("Database error:", err.message);
     res.status(500).json({ error: "Server error" });
@@ -98,7 +100,7 @@ router.patch("/visits/:id/level", async (req, res) => {
 
   try {
     const visit = await pool.query(
-      "SELECT ctas_level FROM visits WHERE visit_id = $1 AND status = 'active'",
+      "SELECT ctas_level FROM visits WHERE visit_id = $1 AND status = 'waiting'",
       [id],
     );
     if (visit.rows.length === 0) {
@@ -120,18 +122,36 @@ router.patch("/visits/:id/level", async (req, res) => {
   }
 });
 
-// Close a waiting visit (treated or left) and save a note on it
-async function closeVisit(req, res, notes) {
+// PATCH /api/admin/visits/:id/see-now: move a waiting visit into a room
+router.patch("/visits/:id/see-now", async (req, res) => {
+  const id = Number(req.params.id);
   try {
     const result = await pool.query(
-      `UPDATE visits SET status = 'inactive', closed_at = NOW(), treatment_notes = $1
-       WHERE visit_id = $2 AND status = 'active'`,
-      [notes, Number(req.params.id)],
+      "UPDATE visits SET status = 'in_progress' WHERE visit_id = $1 AND status = 'waiting'",
+      [id],
     );
     if (result.rowCount === 0) {
       return res.status(404).json({ error: "No waiting visit with that id" });
     }
-    res.json({ visitId: Number(req.params.id), status: "inactive" });
+    res.json({ visitId: id, status: "in_progress" });
+  } catch (err) {
+    console.error("Database error:", err.message);
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+// Close an open visit (treated or left) and save a note on it
+async function closeVisit(req, res, notes) {
+  try {
+    const result = await pool.query(
+      `UPDATE visits SET status = 'closed', closed_at = NOW(), treatment_notes = $1
+       WHERE visit_id = $2 AND status IN ('waiting', 'in_progress')`,
+      [notes, Number(req.params.id)],
+    );
+    if (result.rowCount === 0) {
+      return res.status(404).json({ error: "No open visit with that id" });
+    }
+    res.json({ visitId: Number(req.params.id), status: "closed" });
   } catch (err) {
     console.error("Database error:", err.message);
     res.status(500).json({ error: "Server error" });

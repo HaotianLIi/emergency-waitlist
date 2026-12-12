@@ -15,14 +15,10 @@
    marked Treated or Left on the dashboard, the number here goes down.
 
    WHICH PATIENT?
-   The address must include the patient's code, for example:
-       wait.html?code=QXT
-   (The register page can send patients here with
-       window.location.href = "wait.html?code=" + code; )
-
-   Try these codes with the sample data:
-       MRV = next      KZT = 15 min    QXT = 30 min
-       HBD = 45 min    WEL = 60 min    LMB = waiting for triage
+   The address must include the patient's visit id, for example:
+       wait.html?visitId=4
+   (The sign in page can send patients here with
+       window.location.href = "wait.html?visitId=" + visitId; )
 
    CONTENTS
      1. Settings and helpers
@@ -36,7 +32,10 @@
    ========================================================================== */
 const REFRESH_SECONDS = 15; // how often the page asks for the latest place
 
-const code = (new URLSearchParams(window.location.search).get("code") || "").trim().toUpperCase();
+// The visit id in the address, e.g. wait.html?visitId=4
+const visitId = Number(
+  (new URLSearchParams(window.location.search).get("visitId") || "").trim(),
+);
 
 let lastUpdated = Date.now();
 let lastAnnouncement = null; // used so screen readers only hear real changes
@@ -62,12 +61,22 @@ function hideError() {
      kind "unavailable"  -> show a message card instead
    ========================================================================== */
 function describe(place) {
-  // No place at all: wrong code, or the code is missing
+  // No place at all: wrong visit id, or the id is missing
   if (place === null) {
     return {
       kind: "unavailable",
       title: "We can’t find your check-in",
-      text: "Please check your code, or ask the triage desk for help.",
+      text: "Please check your visit id, or ask the triage desk for help.",
+    };
+  }
+
+  // Staff are with the patient right now
+  if (place.status === "in_progress") {
+    return {
+      kind: "wait",
+      ring: { top: "", main: "You’re being seen", bottom: "", small: true },
+      strip: "Not in the queue",
+      announcement: "A nurse is seeing you now.",
     };
   }
 
@@ -97,18 +106,7 @@ function describe(place) {
     };
   }
 
-  // Checked in, but the triage nurse hasn't given a CTAS level yet
-  if (place.status === "awaiting") {
-    return {
-      kind: "wait",
-      ring: { top: "", main: "Waiting for triage", bottom: "", small: true },
-      strip: "Not in the queue yet",
-      announcement:
-        "You are waiting for a triage nurse. Your place in the queue will appear here soon.",
-    };
-  }
-
-  // Treated, or left
+  // Treated, left, or closed for any other reason
   return {
     kind: "unavailable",
     title: "You’re no longer in the queue",
@@ -122,8 +120,8 @@ function describe(place) {
 function render(place) {
   const view = describe(place);
 
-  // "Jordan Lee · Code QXT"
-  $("who").textContent = place ? place.name + " · Code " + place.code : "";
+  // "Visit 4"
+  $("who").textContent = place ? "Visit " + place.visitId : "";
   $("who").hidden = place === null;
 
   $("wait-card").hidden = view.kind !== "wait";
@@ -174,7 +172,7 @@ function updateLiveLabel() {
    ========================================================================== */
 async function loadPlace() {
   try {
-    const place = await api.getPlace(code);
+    const place = await api.getWait(visitId);
     lastUpdated = Date.now();
     hideError();
     render(place);
@@ -185,8 +183,8 @@ async function loadPlace() {
   }
 }
 
-// A code is exactly three letters. Anything else can't be a real code.
-if (/^[A-Z]{3}$/.test(code)) {
+// A visit id is a whole number of 1 or more. Anything else can't be real.
+if (Number.isInteger(visitId) && visitId > 0) {
   loadPlace();
   setInterval(loadPlace, REFRESH_SECONDS * 1000);
   setInterval(updateLiveLabel, 10000);

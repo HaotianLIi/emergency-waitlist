@@ -157,7 +157,6 @@ function renderAwaiting() {
     row.dataset.id = patient.id;
 
     setText(row, "name", patient.name);
-    setText(row, "code", patient.code);
     setText(row, "checkedIn", formatTime(patient.checkedIn));
     setText(row, "pain", painText(patient.pain));
     setText(row, "injuries", patient.injuries.join(", "));
@@ -208,7 +207,6 @@ function renderWaitingRoom(queue) {
 
     setText(row, "position", position);
     setText(row, "name", patient.name);
-    setText(row, "code", patient.code);
     setText(row, "checkedIn", formatTime(patient.checkedIn));
     setText(row, "waited", minutesWaited(patient) + " min");
     setText(row, "pain", painText(patient.pain));
@@ -309,11 +307,8 @@ async function finishVisit(patient, status) {
   const confirmed = await confirmAction(
     treated ? "Mark as treated?" : "Mark as left?",
     treated
-      ? patient.name + " (code " + patient.code + ") will be removed from the waiting room."
-      : patient.name +
-          " (code " +
-          patient.code +
-          ") will be recorded as having left without being seen.",
+      ? patient.name + " will be removed from the waiting room."
+      : patient.name + " will be recorded as having left without being seen.",
     treated ? "Yes, treated" : "Yes, left",
   );
   if (!confirmed) return;
