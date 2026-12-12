@@ -7,8 +7,6 @@ const router = express.Router();
 
 // No staff sign-in yet, so every action is recorded as staff member 1 (Dana Morgan)
 const STAFF_ID = 1;
-// No I or O: they are easy to mix up with 1 and 0
-const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 
 // GET /api/admin/queue: waiting patients in priority order
 router.get("/queue", async (req, res) => {
@@ -28,21 +26,7 @@ router.get("/queue", async (req, res) => {
   }
 });
 
-// A random 3-letter code that no waiting patient is using
-async function newCode() {
-  const { rows } = await pool.query("SELECT code FROM visits WHERE status = 'active'");
-  const used = rows.map((row) => row.code);
-  let code;
-  do {
-    code = "";
-    for (let i = 0; i < 3; i++) {
-      code += LETTERS[Math.floor(Math.random() * LETTERS.length)];
-    }
-  } while (used.includes(code));
-  return code;
-}
-
-// POST /api/admin/patients: add a patient, start a visit, return the code
+// POST /api/admin/patients: add a patient, start a visit, return the visit id
 router.post("/patients", async (req, res) => {
   const { fullName, dateOfBirth, healthCard, ctasLevel } = req.body;
   const level = Number(ctasLevel);
@@ -67,21 +51,20 @@ router.post("/patients", async (req, res) => {
 
     // One waiting visit per patient
     const waiting = await pool.query(
-      "SELECT code FROM visits WHERE patient_id = $1 AND status = 'active'",
+      "SELECT visit_id FROM visits WHERE patient_id = $1 AND status = 'active'",
       [patientId],
     );
     if (waiting.rows.length > 0) {
       return res
         .status(409)
-        .json({ error: `This patient is already waiting (code ${waiting.rows[0].code})` });
+        .json({ error: `This patient is already waiting (visit ${waiting.rows[0].visit_id})` });
     }
 
-    const code = await newCode();
-    await pool.query(
-      "INSERT INTO visits (patient_id, added_by, ctas_level, code) VALUES ($1, $2, $3, $4)",
-      [patientId, STAFF_ID, level, code],
+    const created = await pool.query(
+      "INSERT INTO visits (patient_id, added_by, ctas_level) VALUES ($1, $2, $3) RETURNING visit_id",
+      [patientId, STAFF_ID, level],
     );
-    res.status(201).json({ code });
+    res.status(201).json({ visitId: created.rows[0].visit_id });
   } catch (err) {
     console.error("Database error:", err.message);
     res.status(500).json({ error: "Server error" });

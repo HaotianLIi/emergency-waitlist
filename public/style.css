@@ -166,7 +166,7 @@ small {
   color: var(--text-muted);
 }
 
-/* <code>QXT</code> is used for patient codes */
+/* <code>123</code> is used for visit ids */
 code {
   font-family: inherit;
   font-weight: 700;
@@ -665,7 +665,7 @@ td small {                    /* "Over target by 15 min" under a badge */
   margin-top: 6px;
 }
 
-td code {                     /* patient codes in tables are quiet */
+td code {                     /* visit ids in tables are quiet */
   color: var(--text-muted);
   font-weight: 500;
 }

@@ -34,7 +34,6 @@ const REFRESH_SECONDS = 30; // how often the page reloads the queue
    Each patient is an object like this:
      id         number           unique id
      name       text
-     code       text             the 3-letter code (e.g. "QXT")
      checkedIn  Date             when the patient checked in
      pain       number 0–10
      injuries   array of text    e.g. ["Chest", "Breathing"]
@@ -54,7 +53,6 @@ const samplePatients = [
   {
     id: 1,
     name: "Alex Chen",
-    code: "MRV",
     checkedIn: minutesAgo(2),
     pain: 9,
     injuries: ["Chest", "Breathing"],
@@ -64,7 +62,6 @@ const samplePatients = [
   {
     id: 2,
     name: "Sam Patel",
-    code: "HBD",
     checkedIn: minutesAgo(75),
     pain: 6,
     injuries: ["Limb or fracture"],
@@ -74,7 +71,6 @@ const samplePatients = [
   {
     id: 3,
     name: "Maria Lopez",
-    code: "KZT",
     checkedIn: minutesAgo(18),
     pain: 8,
     injuries: ["Abdominal"],
@@ -84,7 +80,6 @@ const samplePatients = [
   {
     id: 4,
     name: "Jordan Lee",
-    code: "QXT",
     checkedIn: minutesAgo(12),
     pain: 4,
     injuries: ["Limb or fracture", "Bleeding"],
@@ -94,7 +89,6 @@ const samplePatients = [
   {
     id: 5,
     name: "Priya Singh",
-    code: "WEL",
     checkedIn: minutesAgo(30),
     pain: 2,
     injuries: ["Other"],
@@ -104,7 +98,6 @@ const samplePatients = [
   {
     id: 6,
     name: "Chris Wong",
-    code: "LMB",
     checkedIn: minutesAgo(8),
     pain: 7,
     injuries: ["Head"],
@@ -114,7 +107,6 @@ const samplePatients = [
   {
     id: 7,
     name: "Ana Silva",
-    code: "TRQ",
     checkedIn: minutesAgo(5),
     pain: 3,
     injuries: ["Limb or fracture"],
@@ -134,7 +126,6 @@ const samplePatients = [
 //       return {
 //         id: row.id,
 //         name: row.name,
-//         code: row.code,
 //         checkedIn: new Date(row.checked_in),   // change these names to
 //         pain: row.pain_level,                  // match YOUR table columns
 //         injuries: row.injuries.split(","),
@@ -310,7 +301,6 @@ function renderAwaiting() {
     row.dataset.id = patient.id;
 
     setText(row, "name", patient.name);
-    setText(row, "code", patient.code);
     setText(row, "checkedIn", formatTime(patient.checkedIn));
     setText(row, "pain", painText(patient.pain));
     setText(row, "injuries", patient.injuries.join(", "));
@@ -361,7 +351,6 @@ function renderWaitingRoom(queue) {
 
     setText(row, "position", position);
     setText(row, "name", patient.name);
-    setText(row, "code", patient.code);
     setText(row, "checkedIn", formatTime(patient.checkedIn));
     setText(row, "waited", minutesWaited(patient) + " min");
     setText(row, "pain", painText(patient.pain));
@@ -462,11 +451,8 @@ async function finishVisit(patient, status) {
   const confirmed = await confirmAction(
     treated ? "Mark as treated?" : "Mark as left?",
     treated
-      ? patient.name + " (code " + patient.code + ") will be removed from the waiting room."
-      : patient.name +
-          " (code " +
-          patient.code +
-          ") will be recorded as having left without being seen.",
+      ? patient.name + " will be removed from the waiting room."
+      : patient.name + " will be recorded as having left without being seen.",
     treated ? "Yes, treated" : "Yes, left",
   );
   if (!confirmed) return;

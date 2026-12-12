@@ -45,17 +45,14 @@ CREATE TABLE visits (
     ctas_level SMALLINT NOT NULL REFERENCES priorities(ctas_level),
     patient_id INT NOT NULL REFERENCES patients(patient_id),
     added_by INT NOT NULL REFERENCES staff(staff_id),
-    code CHAR(3) NOT NULL,
     pain_level SMALLINT,
     status VARCHAR(11) NOT NULL DEFAULT 'active',
     registered_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     closed_at TIMESTAMPTZ,
     treatment_notes TEXT,
     CHECK (pain_level BETWEEN 0 AND 10),
-    CHECK (code ~ '^[A-Z]{3}$'),
     CHECK (status IN ('active', 'in_progress', 'inactive'))
 );
-CREATE INDEX visits_code_idx ON visits (code);
 
 -- Injury categories shown as checkboxes on the patient page
 CREATE TABLE injury_types (
@@ -106,16 +103,16 @@ INSERT INTO patients (health_card_number, full_name, date_of_birth, allergies, m
     ('1000000005AA', 'Priya Singh', '1995-12-08', 'Latex', NULL);
 
 -- Sam Patel's earlier visit (history)
-INSERT INTO visits (patient_id, added_by, ctas_level, code, pain_level, status, registered_at, closed_at, treatment_notes) VALUES
-    (2, 1, 4, 'JKP', 5, 'inactive', '2026-09-14 10:05:00-04', '2026-09-14 11:20:00-04', 'Sprained right ankle. X-ray clear. Brace and rest.');
+INSERT INTO visits (patient_id, added_by, ctas_level, pain_level, status, registered_at, closed_at, treatment_notes) VALUES
+    (2, 1, 4, 5, 'inactive', '2026-09-14 10:05:00-04', '2026-09-14 11:20:00-04', 'Sprained right ankle. X-ray clear. Brace and rest.');
 
 -- Today's visits use times relative to NOW(), so the queue looks the same whenever you run this script
-INSERT INTO visits (patient_id, added_by, ctas_level, code, pain_level, registered_at) VALUES
-    (1, 1, 1, 'MRV', 9, NOW() - INTERVAL '2 minutes'),
-    (2, 2, 4, 'HBD', 6, NOW() - INTERVAL '75 minutes'),
-    (3, 2, 2, 'KZT', 8, NOW() - INTERVAL '18 minutes'),
-    (4, 1, 3, 'QXT', 4, NOW() - INTERVAL '12 minutes'),
-    (5, 2, 5, 'WEL', 2, NOW() - INTERVAL '30 minutes');
+INSERT INTO visits (patient_id, added_by, ctas_level, pain_level, registered_at) VALUES
+    (1, 1, 1, 9, NOW() - INTERVAL '2 minutes'),
+    (2, 2, 4, 6, NOW() - INTERVAL '75 minutes'),
+    (3, 2, 2, 8, NOW() - INTERVAL '18 minutes'),
+    (4, 1, 3, 4, NOW() - INTERVAL '12 minutes'),
+    (5, 2, 5, 2, NOW() - INTERVAL '30 minutes');
 
 INSERT INTO visit_injuries (visit_id, injury_type_id) VALUES
     (1, 4),
