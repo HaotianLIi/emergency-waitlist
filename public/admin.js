@@ -31,7 +31,7 @@ function makeRow(patient) {
   row.innerHTML = `
     <td>${patient.position}</td>
     <td class="name"></td>
-    <td><code>${patient.code}</code></td>
+    <td><code>${patient.visit_id}</code></td>
     <td>${patient.minutes_waited} min</td>
     <td>
       <span class="badge ctas-${patient.ctas_level}">${patient.ctas_level} · ${patient.name}</span>
@@ -107,7 +107,7 @@ form.addEventListener("submit", async (event) => {
     return;
   }
 
-  codeText.textContent = data.code;
+  codeText.textContent = data.visitId;
   codeBox.hidden = false;
   form.reset();
   loadQueue();

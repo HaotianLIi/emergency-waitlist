@@ -17,32 +17,31 @@ function normalizeName(value) {
 
 router.post("/signin", async (req, res) => {
   const name = typeof req.body?.name === "string" ? req.body.name : "";
-  const code = typeof req.body?.code === "string" ? req.body.code.trim().toUpperCase() : "";
+  const visitId = Number(req.body?.visitId);
 
-  if (!name || !/^[A-Z]{3}$/.test(code)) {
+  if (!name || !Number.isInteger(visitId) || visitId <= 0) {
     return res.status(400).json({
       ok: false,
-      error: "Send your name and the 3 letter code from the triage desk.",
+      error: "Send your visit id and full name from the triage desk.",
     });
   }
 
   try {
     const result = await pool.query(
-      "SELECT v.visit_id, v.code, p.full_name FROM visits v JOIN patients p ON p.patient_id = v.patient_id WHERE v.status IN ('active', 'in_progress')",
+      "SELECT v.visit_id, p.full_name FROM visits v JOIN patients p ON p.patient_id = v.patient_id WHERE v.visit_id = $1 AND v.status IN ('active', 'in_progress')",
+      [visitId],
     );
 
+    const stored = result.rows[0];
     const needle = normalizeName(name);
-    const visit = result.rows.find(
-      (row) => row.code === code && normalizeName(row.full_name) === needle,
-    );
 
-    if (!visit) {
+    if (!stored || normalizeName(stored.full_name) !== needle) {
       return res
         .status(401)
-        .json({ ok: false, error: "No active visit matches that name and code." });
+        .json({ ok: false, error: "No active visit matches that visit id and name." });
     }
 
-    res.json({ ok: true, visit: { visitId: visit.visit_id } });
+    res.json({ ok: true, visit: { visitId: stored.visit_id } });
   } catch (err) {
     console.error("Patient sign in error: ", err.message);
     res.status(500).json({ ok: false, error: "Server error" });
