@@ -843,6 +843,25 @@ progress::-moz-progress-bar {
   justify-content: flex-end;
 }
 
+/* Rooms: two cards across on a laptop, one on a phone */
+.rooms {
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* One room slot inside the Rooms grid */
+.room-slot {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  padding: var(--gap);
+}
+
+.room-slot h3 {
+  margin-top: 0;
+}
+
 /* Direct children of a row never get the automatic vertical spacing */
 .row > * {
   margin-top: 0;
@@ -906,6 +925,10 @@ progress::-moz-progress-bar {
   .bar {
     grid-template-columns: 7rem 1fr 2rem;
     gap: 10px;
+  }
+
+  .rooms {
+    grid-template-columns: 1fr;
   }
 }
 
