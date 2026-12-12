@@ -13,7 +13,16 @@ const formError = document.getElementById("form-error");
 const codeBox = document.getElementById("code-box");
 const codeText = document.getElementById("code-text");
 const queueBody = document.getElementById("queue-body");
+const rooms = document.getElementById("rooms");
 const updated = document.getElementById("updated");
+
+const ROOM_LABELS = ["Room A", "Room B"];
+
+// Room label from the slot position (Room A, B, then C, D, ...)
+function roomLabel(index) {
+  const letter = String.fromCharCode(65 + index);
+  return index < ROOM_LABELS.length ? ROOM_LABELS[index] : "Room " + letter;
+}
 
 // Draw one table row for a waiting patient
 function makeRow(patient) {
@@ -41,6 +50,7 @@ function makeRow(patient) {
     <td><select data-id="${patient.visit_id}">${options}</select></td>
     <td>
       <div class="row">
+        <button class="small" data-action="see-now" data-id="${patient.visit_id}">See now</button>
         <button class="success small" data-action="treated" data-id="${patient.visit_id}">Treated</button>
         <button class="outline small" data-action="left" data-id="${patient.visit_id}">Left</button>
       </div>
@@ -51,19 +61,91 @@ function makeRow(patient) {
   return row;
 }
 
-// Get the queue from the server and redraw the table
-async function loadQueue() {
-  try {
-    const res = await fetch("/api/admin/queue");
-    const queue = await res.json();
+// Draw one card for a patient being seen, or an empty slot when there is none
+function makeRoomSlot(patient, index) {
+  const card = document.createElement("div");
+  card.className = "room-slot";
 
-    queueBody.innerHTML = "";
-    if (queue.length === 0) {
-      queueBody.innerHTML = '<tr><td colspan="8" class="muted">No one is waiting.</td></tr>';
+  const heading = document.createElement("h3");
+  heading.textContent = roomLabel(index);
+  card.appendChild(heading);
+
+  const name = document.createElement("p");
+  name.className = "name";
+  name.textContent = patient.full_name;
+  card.appendChild(name);
+
+  card.insertAdjacentHTML(
+    "beforeend",
+    `<p><code>${patient.visit_id}</code> · <span class="badge ctas-${patient.ctas_level}">${patient.ctas_level} · ${LEVEL_NAMES[patient.ctas_level]}</span></p>
+     <p class="muted">${patient.minutes_waited} min in room</p>
+     <div class="row">
+       <button class="success small" data-action="treated" data-id="${patient.visit_id}">Treated</button>
+       <button class="outline small" data-action="left" data-id="${patient.visit_id}">Left</button>
+     </div>`,
+  );
+  return card;
+}
+
+function makeEmptySlot(index) {
+  const card = document.createElement("div");
+  card.className = "room-slot";
+
+  const heading = document.createElement("h3");
+  heading.textContent = roomLabel(index);
+  card.appendChild(heading);
+
+  const text = document.createElement("p");
+  text.className = "muted";
+  text.textContent = "Empty";
+  card.appendChild(text);
+  return card;
+}
+
+// Always show at least two rooms; extra patients each get their own slot
+function renderRooms(inProgress) {
+  rooms.innerHTML = "";
+  const count = Math.max(2, inProgress.length);
+  for (let index = 0; index < count; index++) {
+    if (inProgress[index]) {
+      rooms.appendChild(makeRoomSlot(inProgress[index], index));
+    } else {
+      rooms.appendChild(makeEmptySlot(index));
     }
-    queue.forEach((patient) => queueBody.appendChild(makeRow(patient)));
+  }
+}
 
-    updated.textContent = "Live · Updated " + new Date().toLocaleTimeString();
+// Get the queue and rooms from the server, then redraw both
+async function loadQueue() {
+  const [queueSettled, roomsSettled] = await Promise.allSettled([
+    fetch("/api/admin/queue"),
+    fetch("/api/admin/visits/in-progress"),
+  ]);
+
+  try {
+    if (roomsSettled.status === "fulfilled" && roomsSettled.value.ok) {
+      renderRooms(await roomsSettled.value.json());
+    } else {
+      rooms.innerHTML = '<p class="muted">Could not load the rooms.</p>';
+    }
+  } catch (err) {
+    rooms.innerHTML = '<p class="muted">Could not load the rooms.</p>';
+  }
+
+  try {
+    if (queueSettled.status === "fulfilled" && queueSettled.value.ok) {
+      const queue = await queueSettled.value.json();
+
+      queueBody.innerHTML = "";
+      if (queue.length === 0) {
+        queueBody.innerHTML = '<tr><td colspan="8" class="muted">No one is waiting.</td></tr>';
+      }
+      queue.forEach((patient) => queueBody.appendChild(makeRow(patient)));
+
+      updated.textContent = "Live · Updated " + new Date().toLocaleTimeString();
+    } else {
+      updated.textContent = "Could not load the queue";
+    }
   } catch (err) {
     updated.textContent = "Could not load the queue";
   }
@@ -113,7 +195,23 @@ form.addEventListener("submit", async (event) => {
   loadQueue();
 });
 
-// Treated and Left buttons
+// Treated and Left, shared by the queue and the rooms
+function handleClose(action, id) {
+  if (action === "treated") {
+    const notes = prompt("Treatment notes:");
+    if (notes !== null) {
+      patchVisit(id, "treated", { notes });
+    }
+  }
+
+  if (action === "left") {
+    if (confirm("Mark this patient as left without being seen?")) {
+      patchVisit(id, "left", {});
+    }
+  }
+}
+
+// Buttons in the waiting room table
 queueBody.addEventListener("click", (event) => {
   const button = event.target.closest("button");
   if (!button) {
@@ -121,17 +219,25 @@ queueBody.addEventListener("click", (event) => {
   }
   const id = button.dataset.id;
 
-  if (button.dataset.action === "treated") {
-    const notes = prompt("Treatment notes:");
-    if (notes !== null) {
-      patchVisit(id, "treated", { notes });
-    }
+  if (button.dataset.action === "see-now") {
+    patchVisit(id, "see-now", {});
+    return;
   }
 
-  if (button.dataset.action === "left") {
-    if (confirm("Mark this patient as left without being seen?")) {
-      patchVisit(id, "left", {});
-    }
+  if (button.dataset.action === "treated" || button.dataset.action === "left") {
+    handleClose(button.dataset.action, id);
+  }
+});
+
+// Treated and Left inside the room cards
+rooms.addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  if (!button) {
+    return;
+  }
+
+  if (button.dataset.action === "treated" || button.dataset.action === "left") {
+    handleClose(button.dataset.action, button.dataset.id);
   }
 });
 
