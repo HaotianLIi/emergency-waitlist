@@ -9,7 +9,7 @@ This database stores the data for the Hospital Triage app:
 1. A patient arrives at the triage desk. Staff look the person up by health card number (or name and date of birth). If they have been here before, staff can see their allergies, medical notes and past visits. If not, staff create a new patient.
 2. Staff start a **visit**: they set the CTAS level, and the app creates a visit id (number) that staff give to the patient.
 3. The patient signs in on their phone with their visit id and full name, picks their injuries and rates their pain.
-4. Staff watch the queue, change the level if needed, and close the visit with treatment notes; the status advances from **active** to **in_progress** to **inactive**.
+4. Staff watch the queue, change the level if needed, and close the visit with treatment notes; the status advances from **waiting** to **in_progress** to **closed**.
 
 A person is stored **once** in `PATIENTS`. Every trip to the emergency department is a new row in `VISITS`, so `VISITS` is the patient history. The next time the same person comes in, staff see what happened before and can treat them more accurately.
 
@@ -55,9 +55,9 @@ Abbreviations: **PK** primary key, **FK** foreign key, **NN** NOT NULL, **UQ** U
 | `patient_id` | INT | FK → `PATIENTS.patient_id`, NN | Who the visit is for |
 | `added_by` | INT | FK → `STAFF.staff_id`, NN | Staff member who started the visit |
 | `pain_level` | SMALLINT | NULL allowed, CHECK 0–10 | Pain the patient reported (0 = no pain). NULL until the patient registers |
-| `status` | VARCHAR(11) | NN, DEFAULT 'active', CHECK 'active' / 'in_progress' / 'inactive' | Current workflow state; advances from active to in_progress to inactive |
+| `status` | VARCHAR(11) | NN, DEFAULT 'waiting', CHECK 'waiting' / 'in_progress' / 'closed' | Current workflow state; advances from waiting to in_progress to closed |
 | `registered_at` | TIMESTAMPTZ | NN, DEFAULT NOW() | When the visit was registered; the wait is measured from here |
-| `closed_at` | TIMESTAMPTZ | NULL allowed | Stays NULL while the visit is open; set when the visit is marked inactive |
+| `closed_at` | TIMESTAMPTZ | NULL allowed | Stays NULL while the visit is open; set when the visit is marked closed |
 | `treatment_notes` | TEXT | NULL allowed | What was found and done; shown on the person's next visit |
 
 ### PRIORITIES
@@ -134,7 +134,7 @@ In every 1 : N relationship, the primary key of the "one" side is the foreign ke
 
 ## 5. How the app uses the tables
 
-The staff queue: active visits, CTAS 1 first, then the visits that have used the largest share of their target time.
+The staff queue: waiting visits, CTAS 1 first, then the visits that have used the largest share of their target time.
 
 ```sql
 SELECT v.visit_id, p.full_name, v.ctas_level, pr.name,
@@ -142,7 +142,7 @@ SELECT v.visit_id, p.full_name, v.ctas_level, pr.name,
 FROM VISITS v
 JOIN PATIENTS p ON p.patient_id = v.patient_id
 JOIN PRIORITIES pr ON pr.ctas_level = v.ctas_level
-WHERE v.status = 'active'
+WHERE v.status = 'waiting'
 ORDER BY v.ctas_level = 1 DESC,
          EXTRACT(EPOCH FROM NOW() - v.registered_at) / 60 / NULLIF(pr.target_minutes, 0) DESC,
          v.registered_at;
@@ -159,4 +159,4 @@ WHERE p.health_card_number = '1000000002AA'
 ORDER BY v.registered_at DESC;
 ```
 
-With the sample data in `schema.sql`, the first query returns the five active visits in the same order as the app's queue mock-up, and the second shows Sam Patel's visit today plus his earlier visit in September.
+With the sample data in `schema.sql`, the first query returns the five waiting visits in the same order as the app's queue mock-up, and the second shows Sam Patel's visit today plus his earlier visit in September.

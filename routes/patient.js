@@ -1,7 +1,8 @@
-// Patient route: stateless sign in
+// Patient route: sign in, wait status
 
 const express = require("express");
 const pool = require("../db");
+const { getWait } = require("../queue");
 
 const router = express.Router();
 
@@ -28,7 +29,7 @@ router.post("/signin", async (req, res) => {
 
   try {
     const result = await pool.query(
-      "SELECT v.visit_id, p.full_name FROM visits v JOIN patients p ON p.patient_id = v.patient_id WHERE v.visit_id = $1 AND v.status IN ('active', 'in_progress')",
+      "SELECT v.visit_id, p.full_name FROM visits v JOIN patients p ON p.patient_id = v.patient_id WHERE v.visit_id = $1 AND v.status IN ('waiting', 'in_progress')",
       [visitId],
     );
 
@@ -38,12 +39,56 @@ router.post("/signin", async (req, res) => {
     if (!stored || normalizeName(stored.full_name) !== needle) {
       return res
         .status(401)
-        .json({ ok: false, error: "No active visit matches that visit id and name." });
+        .json({ ok: false, error: "No open visit matches that visit id and name." });
     }
 
     res.json({ ok: true, visit: { visitId: stored.visit_id } });
   } catch (err) {
     console.error("Patient sign in error: ", err.message);
+    res.status(500).json({ ok: false, error: "Server error" });
+  }
+});
+
+// GET /api/patient/wait/:visitId
+router.get("/wait/:visitId", async (req, res) => {
+  const visitId = Number(req.params.visitId);
+
+  if (!Number.isInteger(visitId) || visitId <= 0) {
+    return res
+      .status(400)
+      .json({ ok: false, error: "Visit id must be a positive number." });
+  }
+
+  try {
+    const result = await pool.query("SELECT status FROM visits WHERE visit_id = $1", [
+      visitId,
+    ]);
+
+    const visit = result.rows[0];
+    if (!visit) {
+      return res.status(404).json({ ok: false, error: "No visit with that id." });
+    }
+
+    if (visit.status === "waiting") {
+      const wait = await getWait(visitId);
+      return res.json({
+        ok: true,
+        visit: {
+          visitId,
+          status: "waiting",
+          position: wait ? wait.position : null,
+          waitMinutes: wait ? wait.waitMinutes : null,
+        },
+      });
+    }
+
+    if (visit.status === "in_progress") {
+      return res.json({ ok: true, visit: { visitId, status: "in_progress" } });
+    }
+
+    return res.json({ ok: true, visit: { visitId, status: "closed" } });
+  } catch (err) {
+    console.error("Patient wait error: ", err.message);
     res.status(500).json({ ok: false, error: "Server error" });
   }
 });
