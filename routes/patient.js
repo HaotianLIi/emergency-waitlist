@@ -28,7 +28,7 @@ router.post("/signin", async (req, res) => {
 
   try {
     const result = await pool.query(
-      "SELECT v.visit_id, v.code, v.registered_at, v.status, v.ctas_level, p.full_name FROM visits v JOIN patients p ON p.patient_id = v.patient_id WHERE v.status IN ('active', 'in_progress')",
+      "SELECT v.visit_id, v.code, p.full_name FROM visits v JOIN patients p ON p.patient_id = v.patient_id WHERE v.status IN ('active', 'in_progress')",
     );
 
     const needle = normalizeName(name);
@@ -42,17 +42,7 @@ router.post("/signin", async (req, res) => {
         .json({ ok: false, error: "No active visit matches that name and code." });
     }
 
-    res.json({
-      ok: true,
-      visit: {
-        visitId: visit.visit_id,
-        code: visit.code,
-        name: visit.full_name,
-        ctasLevel: visit.ctas_level,
-        status: visit.status,
-        registeredAt: visit.registered_at,
-      },
-    });
+    res.json({ ok: true, visit: { visitId: visit.visit_id } });
   } catch (err) {
     console.error("Patient sign in error: ", err.message);
     res.status(500).json({ ok: false, error: "Server error" });
