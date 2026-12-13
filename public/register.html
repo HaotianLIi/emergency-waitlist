@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Patient check in – Triage</title>
+    <link rel="stylesheet" href="style.css" />
+    <script src="register.js" defer></script>
+</head>
+
+<body>
+    <a class="skip-link" href="#main">Skip to main content</a>
+
+    <main id="main" class="phone screen">
+        <p class="brand">Triage</p>
+
+        <!-- Check in card -->
+        <article>
+            <header class="center">
+                <p class="eyebrow">Patient check in</p>
+                <h1>Check in</h1>
+                <p>The visit id is the number given at the triage desk.</p>
+            </header>
+
+            <form id="register-form">
+                <label>
+                    Full name
+                    <input type="text" name="name" autocomplete="name" required />
+                </label>
+
+                <label>
+                    Visit id
+                    <input type="text" name="visitId" inputmode="numeric" pattern="[0-9]*" autocomplete="off"
+                        required />
+                </label>
+
+                <!-- Check in failure message -->
+                <p id="register-error" role="alert" hidden></p>
+
+                <button class="large" type="submit">Check in</button>
+            </form>
+
+            <footer class="center">Staff can look up a check in at the triage desk.</footer>
+        </article>
+    </main>
+</body>
+
+</html>
