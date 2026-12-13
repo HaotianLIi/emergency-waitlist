@@ -4,9 +4,8 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Triage dashboard – Triage</title>
+    <title>Triage dashboard</title>
     <link rel="stylesheet" href="style.css" />
-    <script src="queue.js" defer></script>
     <script src="dashboard.js" defer></script>
 </head>
 
@@ -32,11 +31,14 @@
                 <h1>Patient queue</h1>
                 <p>Monitor the waiting room and keep care moving.</p>
             </div>
-            <p class="live" id="live-status">Live · Updated just now</p>
+            <p class="live" id="live-status">Live, updated just now</p>
         </div>
 
         <!-- Shown if the database can't be reached -->
         <p id="page-error" role="alert" hidden></p>
+
+        <!-- Shown after a visit is created from the pop-up -->
+        <p class="muted" id="page-status" role="status" hidden></p>
 
         <!-- One card per CTAS level (filled in by dashboard.js) -->
         <section aria-labelledby="levels-heading">
@@ -44,42 +46,27 @@
             <div class="grid" id="level-summary"></div>
         </section>
 
-        <!-- Button that opens the add patient visit page -->
+        <!-- Button that opens the add visit pop-up -->
         <article>
             <div class="row between">
                 <div>
                     <h2>Add patient visit</h2>
-                    <p>Record the triage details for a patient who has arrived.</p>
+                    <p>Look up the patient, or start them as a new visitor, and record the triage details.</p>
                 </div>
-                <a class="button large" href="add-visit.html">Add patient visit</a>
+                <button class="large" id="add-visit-open">Add patient visit</button>
             </div>
         </article>
 
-        <!-- Patients who checked in but have no CTAS level yet -->
-        <section aria-labelledby="awaiting-heading">
+        <!-- Rooms: patients who are being seen right now -->
+        <section aria-labelledby="rooms-heading">
             <div class="row between">
-                <h2 id="awaiting-heading" tabindex="-1">Awaiting triage (0)</h2>
-                <small>Self-checked in · set a CTAS level to add to the waiting room</small>
+                <h2 id="rooms-heading" tabindex="-1">Rooms (0)</h2>
+                <small>Treated and Left need confirmation.</small>
             </div>
 
-            <p class="muted" id="awaiting-empty" hidden>No patients are waiting for triage.</p>
+            <p class="muted" id="rooms-empty" hidden>No patients are being seen right now.</p>
 
-            <div class="scroll" id="awaiting-table" tabindex="0" role="region" aria-label="Awaiting triage table">
-                <table>
-                    <caption class="visually-hidden">Patients awaiting triage</caption>
-                    <thead>
-                        <tr>
-                            <th scope="col">Patient</th>
-                            <th scope="col">Checked in</th>
-                            <th scope="col">Pain</th>
-                            <th scope="col">Injuries</th>
-                            <th scope="col">Set CTAS level</th>
-                            <th scope="col">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="awaiting-body"></tbody>
-                </table>
-            </div>
+            <div class="rooms" id="rooms"></div>
         </section>
 
         <!-- Patients who have a CTAS level and are waiting to be seen -->
@@ -91,6 +78,9 @@
                     <p class="stat warn">Over target <strong id="over-count">0</strong></p>
                 </div>
             </div>
+
+            <!-- Shown while all four rooms are taken -->
+            <small id="rooms-full-hint" hidden></small>
 
             <!-- Filter buttons: aria-pressed="true" marks the one that is on -->
             <div class="row" id="filters" role="group" aria-label="Filter the waiting room">
@@ -118,6 +108,7 @@
                             <th scope="col">Injuries</th>
                             <th scope="col">Est. wait</th>
                             <th scope="col">Actions</th>
+                            <th scope="col"><span class="visually-hidden">Reorder</span></th>
                         </tr>
                     </thead>
                     <tbody id="waiting-body"></tbody>
@@ -128,10 +119,6 @@
         <!-- Legend and notes -->
         <section aria-label="CTAS targets">
             <p class="row" id="legend"><span class="muted">CTAS targets</span></p>
-            <footer class="row between">
-                <span>Levels are labelled — colour is never the only signal.</span>
-                <span>Treated and Left require confirmation.</span>
-            </footer>
         </section>
     </main>
 
@@ -150,6 +137,113 @@
         </form>
     </dialog>
 
+    <!-- Add patient visit pop-up: search, link or register, then triage -->
+    <dialog id="visit-dialog" aria-labelledby="visit-dialog-title">
+        <h2 id="visit-dialog-title">Add patient visit</h2>
+        <p class="muted">Search for the patient, or register a new visitor patient, then record the triage details.</p>
+
+        <!-- Step 1: find the patient -->
+        <form id="visit-lookup">
+            <div class="row">
+                <label for="visit-id-input">Health card or ID number</label>
+            </div>
+            <div class="row">
+                <input type="text" id="visit-id-input" name="q" autocomplete="off" />
+                <button type="submit">Search</button>
+            </div>
+            <p class="muted" id="lookup-status" role="status"></p>
+            <button type="button" class="outline" id="visit-visitor-toggle">New visitor patient</button>
+        </form>
+
+        <!-- Read only summary of the patient the search found -->
+        <section id="patient-summary" class="visit-summary" hidden aria-label="Patient found">
+            <p><strong id="summary-name"></strong></p>
+            <p><span class="muted">Date of birth</span> <span id="summary-dob"></span></p>
+            <p><span class="muted">Allergies</span> <span id="summary-allergies"></span></p>
+            <p><span class="muted">Notes</span> <span id="summary-notes"></span></p>
+        </section>
+
+        <!-- Visitor details for a patient not on file -->
+        <form id="visitor-fields" hidden>
+            <fieldset>
+                <legend>New visitor patient</legend>
+                <p>
+                    <label for="visitor-first">First name
+                        <input type="text" id="visitor-first" autocomplete="off" />
+                    </label>
+                </p>
+                <p>
+                    <label for="visitor-last">Last name
+                        <input type="text" id="visitor-last" autocomplete="off" />
+                    </label>
+                </p>
+                <p>
+                    <label for="visitor-dob">Date of birth
+                        <input type="date" id="visitor-dob" />
+                    </label>
+                </p>
+                <p>
+                    <label for="visitor-allergies">Allergies
+                        <input type="text" id="visitor-allergies" autocomplete="off" />
+                    </label>
+                </p>
+                <p>
+                    <label for="visitor-id">ID value
+                        <input type="text" id="visitor-id" autocomplete="off" />
+                    </label>
+                </p>
+                <p>
+                    <label for="visitor-id-is-card">
+                        <input type="checkbox" id="visitor-id-is-card" />
+                        This is a health card number
+                    </label>
+                </p>
+            </fieldset>
+        </form>
+
+        <!-- Step 2: the triage details -->
+        <form id="visit-triage" hidden>
+            <fieldset>
+                <legend>Triage details</legend>
+                <p>
+                    <label for="visit-level">CTAS level
+                        <select id="visit-level">
+                            <option value="">Choose a level</option>
+                            <option value="1">1, Resuscitation</option>
+                            <option value="2">2, Emergent</option>
+                            <option value="3">3, Urgent</option>
+                            <option value="4">4, Less urgent</option>
+                            <option value="5">5, Non-urgent</option>
+                        </select>
+                    </label>
+                </p>
+                <p>
+                    <label for="visit-pain">Pain level
+                        <input type="number" id="visit-pain" min="0" max="10" step="1" />
+                    </label>
+                </p>
+            </fieldset>
+            <fieldset>
+                <legend>Injuries</legend>
+                <div class="grid compact" id="injury-options"></div>
+            </fieldset>
+            <p class="warn" id="visit-status" role="alert" hidden></p>
+            <div class="row end">
+                <button type="button" class="outline" id="visit-cancel">Cancel</button>
+                <button type="submit" id="visit-save" disabled>Save visit</button>
+            </div>
+        </form>
+
+        <!-- Success panel shown after saving -->
+        <section id="visit-success" hidden>
+            <h3>Patient added to the waitlist</h3>
+            <p class="visit-code" id="visit-code"></p>
+            <p class="muted">Give this number to the patient so they can follow their wait.</p>
+            <div class="row end">
+                <button type="button" id="visit-done">Done</button>
+            </div>
+        </section>
+    </dialog>
 
     <!-- ============ TEMPLATES ============
          dashboard.js copies these and fills in the text.
@@ -168,29 +262,28 @@
         </article>
     </template>
 
-    <template id="awaiting-row-template">
-        <tr>
-            <th scope="row" data-field="name"></th>
-            <td data-field="checkedIn"></td>
-            <td data-field="pain"></td>
-            <td data-field="injuries"></td>
-            <td>
-                <div class="row">
-                    <button class="level ctas-1" data-action="set-level" data-level="1">1</button>
-                    <button class="level ctas-2" data-action="set-level" data-level="2">2</button>
-                    <button class="level ctas-3" data-action="set-level" data-level="3">3</button>
-                    <button class="level ctas-4" data-action="set-level" data-level="4">4</button>
-                    <button class="level ctas-5" data-action="set-level" data-level="5">5</button>
-                </div>
-            </td>
-            <td><button class="outline" data-action="left">Left</button></td>
-        </tr>
+    <template id="room-template">
+        <article class="room-slot">
+            <h3 data-field="room"></h3>
+            <p>
+                <strong data-field="name"></strong>
+                <span class="badge" data-field="badge"></span>
+            </p>
+            <p><small data-field="waited"></small></p>
+            <div class="row">
+                <button class="success small" data-action="treated">Treated</button>
+                <button class="outline small" data-action="left">Left</button>
+            </div>
+        </article>
     </template>
 
     <template id="waiting-row-template">
         <tr>
             <td data-field="position"></td>
-            <th scope="row" data-field="name"></th>
+            <th scope="row">
+                <span data-field="name"></span>
+                <small class="muted" data-field="visit"></small>
+            </th>
             <td data-field="checkedIn"></td>
             <td data-field="waited"></td>
             <td>
@@ -202,8 +295,27 @@
             <td data-field="estimate"></td>
             <td>
                 <div class="row">
+                    <label>
+                        <span class="visually-hidden" data-field="level-label">Change CTAS level</span>
+                        <select data-field="level">
+                            <option value="1">1 Resuscitation</option>
+                            <option value="2">2 Emergent</option>
+                            <option value="3">3 Urgent</option>
+                            <option value="4">4 Less urgent</option>
+                            <option value="5">5 Non-urgent</option>
+                        </select>
+                    </label>
+                    <button class="small" data-action="see-now">See now</button>
                     <button class="success small" data-action="treated">Treated</button>
                     <button class="outline small" data-action="left">Left</button>
+                </div>
+            </td>
+            <td>
+                <div class="reorder">
+                    <button type="button" class="move" data-action="move-up"
+                            aria-label="Move up" title="Move up">▲</button>
+                    <button type="button" class="move" data-action="move-down"
+                            aria-label="Move down" title="Move down">▼</button>
                 </div>
             </td>
         </tr>
