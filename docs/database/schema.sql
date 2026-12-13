@@ -37,7 +37,6 @@ CREATE TABLE patients (
     date_of_birth DATE NOT NULL,
     phone VARCHAR(20),
     allergies VARCHAR(255),
-    medical_notes TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -105,13 +104,13 @@ INSERT INTO staff (full_name, email, password_hash, role) VALUES
     ('Dana Morgan', 'dana.morgan@hospital.example', '$2b$10$WEZdSC8ex81Ag9JCfOuFbu0fza0M3tdh1pDJJQrtPcaR/HbtRa.7m', 'charge_nurse'),
     ('Ken Ito', 'ken.ito@hospital.example', '$2b$10$aD0Xm3k2ckXHI1jcSoDbXew0P9C715JD4yaHRREWky/H1uGJUb98G', 'triage_nurse');
 
-INSERT INTO patients (health_card_number, id_number, first_name, last_name, date_of_birth, allergies, medical_notes) VALUES
-    ('1000000001AA', NULL,        'Alex',   'Chen',   '1961-04-12', 'Penicillin', 'Heart condition'),
-    ('1000000002AA', NULL,        'Sam',    'Patel',  '1990-09-03', NULL, NULL),
-    ('1000000003AA', NULL,        'Maria',  'Lopez',  '1978-01-25', NULL, 'Asthma'),
-    (NULL,           'V-2291441', 'Jordan', 'Lee',    '2001-06-30', NULL, NULL),
-    ('1000000005AA', NULL,        'Priya',  'Singh',  '1995-12-08', 'Latex', NULL),
-    (NULL,           'V-1073762', 'Noor',   'Haddad', '1987-03-19', NULL, NULL);
+INSERT INTO patients (health_card_number, id_number, first_name, last_name, date_of_birth, allergies) VALUES
+    ('1000000001AA', NULL,        'Alex',   'Chen',   '1961-04-12', 'Penicillin'),
+    ('1000000002AA', NULL,        'Sam',    'Patel',  '1990-09-03', NULL),
+    ('1000000003AA', NULL,        'Maria',  'Lopez',  '1978-01-25', NULL),
+    (NULL,           'V-2291441', 'Jordan', 'Lee',    '2001-06-30', NULL),
+    ('1000000005AA', NULL,        'Priya',  'Singh',  '1995-12-08', 'Latex'),
+    (NULL,           'V-1073762', 'Noor',   'Haddad', '1987-03-19', NULL);
 
 -- Sam Patel's earlier visit (history)
 INSERT INTO visits (patient_id, added_by, ctas_level, pain_level, status, registered_at, closed_at, treatment_notes) VALUES

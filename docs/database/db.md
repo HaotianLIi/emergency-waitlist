@@ -45,7 +45,6 @@ Abbreviations: **PK** primary key, **FK** foreign key, **NN** NOT NULL, **UQ** U
 | `date_of_birth` | DATE | NN | Used to tell apart patients with the same name; age is calculated from it |
 | `phone` | VARCHAR(20) | NULL allowed | Optional contact number |
 | `allergies` | VARCHAR(255) | NULL allowed | Known allergies, e.g. "Penicillin" |
-| `medical_notes` | TEXT | NULL allowed | Long-term conditions, e.g. "Asthma" |
 | `created_at` | TIMESTAMPTZ | NN, DEFAULT NOW() | When the person was first added |
 
 ### VISITS

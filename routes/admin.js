@@ -22,7 +22,7 @@ router.get("/patients/lookup", async (req, res) => {
     const { rows } = await pool.query(
       `SELECT patient_id, health_card_number, id_number, first_name, last_name,
               to_char(date_of_birth, 'YYYY-MM-DD') AS date_of_birth,
-              allergies, medical_notes
+              allergies
        FROM patients
        WHERE health_card_number = $1 OR id_number = $1
        ORDER BY patient_id`,

@@ -563,7 +563,6 @@ async function handleLookup(event) {
     $("summary-name").textContent = displayName(data.patient);
     $("summary-dob").textContent = data.patient.date_of_birth || "Not recorded";
     $("summary-allergies").textContent = data.patient.allergies || "None recorded";
-    $("summary-notes").textContent = data.patient.medical_notes || "None";
 
     $("patient-summary").hidden = false;
     $("visitor-fields").hidden = true;
