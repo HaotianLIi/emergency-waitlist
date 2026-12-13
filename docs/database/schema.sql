@@ -93,8 +93,8 @@ INSERT INTO injury_types (name) VALUES
 -- Demo staff accounts. Password for both: triage123 (stored as a bcrypt hash, cost 10).
 -- Change these before using the app anywhere real.
 INSERT INTO staff (full_name, email, password_hash, role) VALUES
-    ('Dana Morgan', 'dana.morgan@hospital.example', '$2b$10$WEZdSC8ex81Ag9JCfOuFbu0fza0M3tdh1pDJJQrtPcaR/HbtRa.7m', 'charge_nurse'),
-    ('Ken Ito', 'ken.ito@hospital.example', '$2b$10$aD0Xm3k2ckXHI1jcSoDbXew0P9C715JD4yaHRREWky/H1uGJUb98G', 'triage_nurse');
+    ('Frankie Li', 'Frankie.Li@hospital.ca', '$2b$10$WEZdSC8ex81Ag9JCfOuFbu0fza0M3tdh1pDJJQrtPcaR/HbtRa.7m', 'charge_nurse'),
+    ('Manzar', 'Manzar@hospital.ca', '$2b$10$aD0Xm3k2ckXHI1jcSoDbXew0P9C715JD4yaHRREWky/H1uGJUb98G', 'triage_nurse');
 
 INSERT INTO patients (health_card_number, first_name, last_name, date_of_birth, allergies, medical_notes) VALUES
     ('1000000001AA', 'Alex',  'Chen',  '1961-04-12', 'Penicillin', 'Heart condition'),

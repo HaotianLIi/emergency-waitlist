@@ -1,5 +1,6 @@
 // Staff (admin) API: see the queue, add patients, change level, close visits
 const express = require("express");
+const bcrypt = require("bcryptjs");
 const pool = require("../db");
 const { getQueue, isOverTarget } = require("../queue");
 
@@ -7,6 +8,29 @@ const router = express.Router();
 
 // No staff sign-in yet, so every action is recorded as staff member 1 (Dana Morgan)
 const STAFF_ID = 1;
+
+// POST /api/admin/signin: check a staff email and password
+router.post("/signin", async (req, res) => {
+  const { email, password } = req.body;
+  if (!email || !password) {
+    return res.status(400).json({ error: "Enter your email and password" });
+  }
+
+  try {
+    const result = await pool.query(
+      "SELECT staff_id, full_name, password_hash FROM staff WHERE LOWER (email) = $1",
+      [email.trim().toLowerCase()],
+    );
+    const staff = result.rows[0];
+    if (!staff || !(await bcrypt.compare(password, staff.password_hash))) {
+      return res.status(401).json({ error: "Email or password is incorrect." });
+    }
+    res.json({ staffId: staff.staff_id, name: staff.full_name });
+  } catch (err) {
+    console.error("Database error:", err.message);
+    res.status(500).json({ error: "Server error" });
+  }
+});
 
 // GET /api/admin/queue: waiting patients in priority order
 router.get("/queue", async (req, res) => {
