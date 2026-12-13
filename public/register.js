@@ -3,7 +3,7 @@
 /* ==========================================================================
    register.js — Patient check in form
 
-   Sends the visit id and full name to POST /api/patient/signin.
+   Sends the visit id, first name and last name to POST /api/patient/signin.
    On success the patient is sent to their wait screen with the
    visit id in the address. No SQL or query building happens here;
    the browser only calls the existing endpoint.
@@ -18,7 +18,8 @@
    1. PAGE ELEMENTS
    ========================================================================== */
 const form = document.getElementById("register-form");
-const nameInput = form.elements.name;
+const firstNameInput = form.elements.firstName;
+const lastNameInput = form.elements.lastName;
 const visitIdInput = form.elements.visitId;
 const errorBox = document.getElementById("register-error");
 const submitButton = form.querySelector("button[type=submit]");
@@ -50,11 +51,12 @@ form.addEventListener("submit", async function (event) {
   event.preventDefault();
   clearError();
 
-  const name = nameInput.value.trim();
+  const firstName = firstNameInput.value.trim();
+  const lastName = lastNameInput.value.trim();
   const visitId = visitIdInput.value.trim();
 
-  if (!name) {
-    showError("Enter your full name as the triage desk has it.");
+  if (!firstName) {
+    showError("Enter the first name the triage desk has.");
     return;
   }
 
@@ -70,7 +72,7 @@ form.addEventListener("submit", async function (event) {
     const response = await fetch("/api/patient/signin", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ visitId: Number(visitId), name }),
+      body: JSON.stringify({ visitId: Number(visitId), firstName, lastName }),
     });
 
     const body = await response.json().catch(() => ({}));

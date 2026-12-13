@@ -25,8 +25,12 @@
         <form id="add-form">
           <div class="grid">
             <label>
-              Full name
-              <input type="text" name="fullName" required />
+              First name
+              <input type="text" name="firstName" autocomplete="given-name" required />
+            </label>
+            <label>
+              Last name
+              <input type="text" name="lastName" autocomplete="family-name" />
             </label>
             <label>
               Date of birth
@@ -61,7 +65,7 @@
       <aside class="info" id="code-box" hidden>
         <h3>Visit id</h3>
         <p class="big accent" id="code-text"></p>
-        <p>Give this number to the patient. They use it with their full name on the patient page.</p>
+        <p>Give this number to the patient. They sign in with it and their first and last name.</p>
       </aside>
 
       <!-- Patients currently being seen -->

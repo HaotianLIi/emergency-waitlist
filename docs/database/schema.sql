@@ -31,7 +31,8 @@ CREATE TABLE staff (
 CREATE TABLE patients (
     patient_id SERIAL PRIMARY KEY,
     health_card_number VARCHAR(20) UNIQUE,
-    full_name VARCHAR(100) NOT NULL,
+    first_name VARCHAR(50) NOT NULL,
+    last_name VARCHAR(50) NOT NULL,
     date_of_birth DATE NOT NULL,
     phone VARCHAR(20),
     allergies VARCHAR(255),
@@ -95,12 +96,12 @@ INSERT INTO staff (full_name, email, password_hash, role) VALUES
     ('Dana Morgan', 'dana.morgan@hospital.example', '$2b$10$WEZdSC8ex81Ag9JCfOuFbu0fza0M3tdh1pDJJQrtPcaR/HbtRa.7m', 'charge_nurse'),
     ('Ken Ito', 'ken.ito@hospital.example', '$2b$10$aD0Xm3k2ckXHI1jcSoDbXew0P9C715JD4yaHRREWky/H1uGJUb98G', 'triage_nurse');
 
-INSERT INTO patients (health_card_number, full_name, date_of_birth, allergies, medical_notes) VALUES
-    ('1000000001AA', 'Alex Chen',   '1961-04-12', 'Penicillin', 'Heart condition'),
-    ('1000000002AA', 'Sam Patel',   '1990-09-03', NULL, NULL),
-    ('1000000003AA', 'Maria Lopez', '1978-01-25', NULL, 'Asthma'),
-    (NULL,           'Jordan Lee',  '2001-06-30', NULL, NULL),
-    ('1000000005AA', 'Priya Singh', '1995-12-08', 'Latex', NULL);
+INSERT INTO patients (health_card_number, first_name, last_name, date_of_birth, allergies, medical_notes) VALUES
+    ('1000000001AA', 'Alex',  'Chen',  '1961-04-12', 'Penicillin', 'Heart condition'),
+    ('1000000002AA', 'Sam',   'Patel', '1990-09-03', NULL, NULL),
+    ('1000000003AA', 'Maria', 'Lopez', '1978-01-25', NULL, 'Asthma'),
+    (NULL,           'Jordan', 'Lee',  '2001-06-30', NULL, NULL),
+    ('1000000005AA', 'Priya', 'Singh', '1995-12-08', 'Latex', NULL);
 
 -- Sam Patel's earlier visit (history)
 INSERT INTO visits (patient_id, added_by, ctas_level, pain_level, status, registered_at, closed_at, treatment_notes) VALUES

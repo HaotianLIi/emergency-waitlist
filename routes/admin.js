@@ -31,7 +31,7 @@ router.get("/queue", async (req, res) => {
 router.get("/visits/in-progress", async (req, res) => {
   try {
     const { rows } = await pool.query(
-      `SELECT v.visit_id, p.full_name, v.ctas_level,
+      `SELECT v.visit_id, p.first_name, p.last_name, v.ctas_level,
               ROUND(EXTRACT(EPOCH FROM NOW() - v.registered_at) / 60) AS minutes_waited
        FROM visits v
        JOIN patients p ON p.patient_id = v.patient_id
@@ -47,23 +47,26 @@ router.get("/visits/in-progress", async (req, res) => {
 
 // POST /api/admin/patients: add a patient, start a visit, return the visit id
 router.post("/patients", async (req, res) => {
-  const { fullName, dateOfBirth, healthCard, ctasLevel } = req.body;
+  const firstName = String(req.body?.firstName ?? "").trim();
+  const lastName = String(req.body?.lastName ?? "").trim();
+  const { dateOfBirth, healthCard, ctasLevel } = req.body;
   const level = Number(ctasLevel);
-  if (!fullName || !dateOfBirth || !(level >= 1 && level <= 5)) {
+  if (!firstName || !dateOfBirth || !(level >= 1 && level <= 5)) {
     return res
       .status(400)
-      .json({ error: "Full name, date of birth and a CTAS level from 1 to 5 are required" });
+      .json({ error: "First name, date of birth and a CTAS level from 1 to 5 are required" });
   }
 
   try {
     // A health card already on file reuses that patient, so their visits stay together
     const card = (healthCard || "").trim() || null;
     const patient = await pool.query(
-      `INSERT INTO patients (health_card_number, full_name, date_of_birth)
-       VALUES ($1, $2, $3)
-       ON CONFLICT (health_card_number) DO UPDATE SET full_name = EXCLUDED.full_name
+      `INSERT INTO patients (health_card_number, first_name, last_name, date_of_birth)
+       VALUES ($1, $2, $3, $4)
+       ON CONFLICT (health_card_number) DO UPDATE
+       SET first_name = EXCLUDED.first_name, last_name = EXCLUDED.last_name
        RETURNING patient_id`,
-      [card, fullName.trim(), dateOfBirth],
+      [card, firstName, lastName, dateOfBirth],
     );
 
     const patientId = patient.rows[0].patient_id;
