@@ -15,6 +15,8 @@ const codeText = document.getElementById("code-text");
 const queueBody = document.getElementById("queue-body");
 const rooms = document.getElementById("rooms");
 const updated = document.getElementById("updated");
+const addToggle = document.getElementById("add-toggle");
+const addPanel = document.getElementById("add-panel");
 
 const ROOM_LABELS = ["Room A", "Room B"];
 
@@ -115,6 +117,22 @@ function renderRooms(inProgress) {
   }
 }
 
+// Numbers at the top of the page
+function updateOverview(queue, inProgress) {
+  let longest = 0;
+  let over = 0;
+  queue.forEach((patient) => {
+    longest = Math.max(longest, patient.minutes_waited);
+    if (patient.overTarget) {
+      over++;
+    }
+  });
+  document.getElementById("waiting-count").textContent = queue.length;
+  document.getElementById("rooms-count").textContent = inProgress.length;
+  document.getElementById("longest-wait").textContent = longest + " min";
+  document.getElementById("over-count").textContent = over;
+}
+
 // Get the queue and rooms from the server, then redraw both
 async function loadQueue() {
   const [queueSettled, roomsSettled] = await Promise.allSettled([
@@ -122,9 +140,13 @@ async function loadQueue() {
     fetch("/api/admin/visits/in-progress"),
   ]);
 
+  let queue = [];
+  let inProgress = [];
+
   try {
     if (roomsSettled.status === "fulfilled" && roomsSettled.value.ok) {
-      renderRooms(await roomsSettled.value.json());
+      inProgress = await roomsSettled.value.json();
+      renderRooms(inProgress);
     } else {
       rooms.innerHTML = '<p class="muted">Could not load the rooms.</p>';
     }
@@ -134,7 +156,7 @@ async function loadQueue() {
 
   try {
     if (queueSettled.status === "fulfilled" && queueSettled.value.ok) {
-      const queue = await queueSettled.value.json();
+      queue = await queueSettled.value.json();
 
       queueBody.innerHTML = "";
       if (queue.length === 0) {
@@ -149,6 +171,8 @@ async function loadQueue() {
   } catch (err) {
     updated.textContent = "Could not load the queue";
   }
+
+  updateOverview(queue, inProgress);
 }
 
 // Send a PATCH request, then reload the queue
@@ -192,7 +216,16 @@ form.addEventListener("submit", async (event) => {
   codeText.textContent = data.visitId;
   codeBox.hidden = false;
   form.reset();
+  addPanel.hidden = true;
+  addToggle.textContent = "Add patient";
   loadQueue();
+});
+
+// Show or hide the add patient form
+addToggle.addEventListener("click", () => {
+  addPanel.hidden = !addPanel.hidden;
+  addToggle.textContent = addPanel.hidden ? "Add patient" : "Close";
+  codeBox.hidden = true;
 });
 
 // Treated and Left, shared by the queue and the rooms
