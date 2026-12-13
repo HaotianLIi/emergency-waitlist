@@ -52,7 +52,8 @@ function estimatedMinutes(position) {
 
    Each patient is an object like this:
      id         number           unique id
-     name       text
+     firstName  text             given name
+     lastName   text             family name, may be empty
      checkedIn  Date             when the patient checked in
      pain       number 0-10
      injuries   array of text    e.g. ["Chest", "Respiratory"]
@@ -68,10 +69,16 @@ function minutesAgo(minutes) {
   return new Date(Date.now() - minutes * 60000);
 }
 
+// Join the name parts
+function displayName(patient) {
+  return (patient.firstName + " " + patient.lastName).trim();
+}
+
 const samplePatients = [
   {
     id: 1,
-    name: "Alex Chen",
+    firstName: "Alex",
+    lastName: "Chen",
     checkedIn: minutesAgo(2),
     pain: 9,
     injuries: ["Chest", "Respiratory"],
@@ -80,7 +87,8 @@ const samplePatients = [
   },
   {
     id: 2,
-    name: "Sam Patel",
+    firstName: "Sam",
+    lastName: "Patel",
     checkedIn: minutesAgo(75),
     pain: 6,
     injuries: ["Limb or fracture"],
@@ -89,7 +97,8 @@ const samplePatients = [
   },
   {
     id: 3,
-    name: "Maria Lopez",
+    firstName: "Maria",
+    lastName: "Lopez",
     checkedIn: minutesAgo(18),
     pain: 8,
     injuries: ["Abdominal"],
@@ -98,7 +107,8 @@ const samplePatients = [
   },
   {
     id: 4,
-    name: "Jordan Lee",
+    firstName: "Jordan",
+    lastName: "Lee",
     checkedIn: minutesAgo(12),
     pain: 4,
     injuries: ["Limb or fracture", "Bleeding"],
@@ -107,7 +117,8 @@ const samplePatients = [
   },
   {
     id: 5,
-    name: "Priya Singh",
+    firstName: "Priya",
+    lastName: "Singh",
     checkedIn: minutesAgo(30),
     pain: 2,
     injuries: ["Other"],
@@ -116,7 +127,8 @@ const samplePatients = [
   },
   {
     id: 6,
-    name: "Chris Wong",
+    firstName: "Chris",
+    lastName: "Wong",
     checkedIn: minutesAgo(8),
     pain: 7,
     injuries: ["Head"],
@@ -125,7 +137,8 @@ const samplePatients = [
   },
   {
     id: 7,
-    name: "Ana Silva",
+    firstName: "Ana",
+    lastName: "Silva",
     checkedIn: minutesAgo(5),
     pain: 3,
     injuries: ["Limb or fracture"],
@@ -144,7 +157,8 @@ const samplePatients = [
 //     return rows.map(function (row) {
 //       return {
 //         id: row.visit_id,
-//         name: row.full_name,
+//         firstName: row.first_name,
+//         lastName: row.last_name,
 //         checkedIn: new Date(row.registered_at),   // match YOUR columns
 //         pain: row.pain_level,
 //         injuries: row.injuries.split(","),

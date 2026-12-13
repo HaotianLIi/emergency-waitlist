@@ -7,7 +7,7 @@ const WAIT_ROUND_TO = 5;
 
 // Order: db.md section 5
 const QUEUE_SQL = `
-  SELECT v.visit_id, p.full_name, v.ctas_level, pr.name, pr.target_minutes,
+  SELECT v.visit_id, p.first_name, p.last_name, v.ctas_level, pr.name, pr.target_minutes,
          ROUND(EXTRACT(EPOCH FROM NOW() - v.registered_at) / 60) AS minutes_waited
   FROM VISITS v
   JOIN PATIENTS p ON p.patient_id = v.patient_id

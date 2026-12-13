@@ -156,7 +156,7 @@ function renderAwaiting() {
     const row = copyTemplate("awaiting-row-template");
     row.dataset.id = patient.id;
 
-    setText(row, "name", patient.name);
+    setText(row, "name", displayName(patient));
     setText(row, "checkedIn", formatTime(patient.checkedIn));
     setText(row, "pain", painText(patient.pain));
     setText(row, "injuries", patient.injuries.join(", "));
@@ -166,12 +166,12 @@ function renderAwaiting() {
       const level = Number(button.dataset.level);
       button.setAttribute(
         "aria-label",
-        "Set " + patient.name + " to CTAS level " + levelText(level),
+        "Set " + displayName(patient) + " to CTAS level " + levelText(level),
       );
     }
     row
       .querySelector('[data-action="left"]')
-      .setAttribute("aria-label", "Mark " + patient.name + " as left");
+      .setAttribute("aria-label", "Mark " + displayName(patient) + " as left");
 
     body.append(row);
   }
@@ -206,7 +206,7 @@ function renderWaitingRoom(queue) {
     row.dataset.id = patient.id;
 
     setText(row, "position", position);
-    setText(row, "name", patient.name);
+    setText(row, "name", displayName(patient));
     setText(row, "checkedIn", formatTime(patient.checkedIn));
     setText(row, "waited", minutesWaited(patient) + " min");
     setText(row, "pain", painText(patient.pain));
@@ -235,10 +235,10 @@ function renderWaitingRoom(queue) {
 
     row
       .querySelector('[data-action="treated"]')
-      .setAttribute("aria-label", "Mark " + patient.name + " as treated");
+      .setAttribute("aria-label", "Mark " + displayName(patient) + " as treated");
     row
       .querySelector('[data-action="left"]')
-      .setAttribute("aria-label", "Mark " + patient.name + " as left");
+      .setAttribute("aria-label", "Mark " + displayName(patient) + " as left");
 
     body.append(row);
   }
@@ -296,7 +296,7 @@ async function chooseLevel(patient, level) {
   patient.level = level;
   patient.status = "waiting";
 
-  announce(patient.name + " added to the waiting room as level " + levelText(level) + ".");
+  announce(displayName(patient) + " added to the waiting room as level " + levelText(level) + ".");
   render();
   $("awaiting-heading").focus(); // the button we clicked is gone, so move focus here
 }
@@ -307,8 +307,8 @@ async function finishVisit(patient, status) {
   const confirmed = await confirmAction(
     treated ? "Mark as treated?" : "Mark as left?",
     treated
-      ? patient.name + " will be removed from the waiting room."
-      : patient.name + " will be recorded as having left without being seen.",
+      ? displayName(patient) + " will be removed from the waiting room."
+      : displayName(patient) + " will be recorded as having left without being seen.",
     treated ? "Yes, treated" : "Yes, left",
   );
   if (!confirmed) return;
@@ -316,7 +316,7 @@ async function finishVisit(patient, status) {
   await api.setStatus(patient.id, status);
   patient.status = status;
 
-  announce(patient.name + " marked as " + status + ".");
+  announce(displayName(patient) + " marked as " + status + ".");
   render();
   (patient.level === null ? $("awaiting-heading") : $("waiting-heading")).focus();
 }
