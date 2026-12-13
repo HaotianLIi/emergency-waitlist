@@ -14,13 +14,27 @@
       <small>Staff workspace</small>
       <nav>
         <a href="admin.html" aria-current="page">Queue</a>
-        <a href="patient.html">Patient page</a>
+        <a href="register.html">Patient page</a>
       </nav>
     </header>
 
     <main>
-      <!-- Add a patient -->
+      <!-- Overview -->
       <article>
+        <div class="row between">
+          <h2>Overview</h2>
+          <button id="add-toggle" type="button">Add patient</button>
+        </div>
+        <div class="row between">
+          <p class="stat">Waiting <strong id="waiting-count">0</strong></p>
+          <p class="stat">In rooms <strong id="rooms-count">0</strong></p>
+          <p class="stat">Longest wait <strong id="longest-wait">0 min</strong></p>
+          <p class="stat warn">Over target <strong id="over-count">0</strong></p>
+        </div>
+      </article>
+
+      <!-- Add a patient (opened with the Add patient button) -->
+      <article id="add-panel" hidden>
         <h2>Add patient</h2>
         <form id="add-form">
           <div class="grid">
@@ -61,7 +75,9 @@
       <aside class="info" id="code-box" hidden>
         <h3>Visit id</h3>
         <p class="big accent" id="code-text"></p>
-        <p>Give this number to the patient. They use it with their full name on the patient page.</p>
+        <p>
+          Give this number to the patient. They use it with their full name on the patient page.
+        </p>
       </aside>
 
       <!-- Patients currently being seen -->
