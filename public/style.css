@@ -636,6 +636,61 @@ dialog h2 {
   font-size: 1.35rem;
 }
 
+/* --- Add patient visit pop-up --- */
+
+/* Blocks inside the pop-up: search, summary, visitor fields, triage */
+#visit-dialog form,
+#visit-dialog section {
+  margin-top: var(--gap);
+}
+
+/* Read only summary of the patient the search found */
+.visit-summary {
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.visit-summary p {
+  margin: 4px 0;
+}
+
+/* Search row and save row spacing */
+#visit-lookup .row,
+#visit-triage .row {
+  margin-top: 10px;
+}
+
+/* The visit number the staff read to the patient */
+.visit-code {
+  margin: 0;
+  padding: 24px 14px;
+  text-align: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+}
+
+/* The narrow-screen dialog: same width rule, more air around blocks */
+@media (max-width: 720px) {
+  #visit-dialog form,
+  #visit-dialog section {
+    margin-top: 16px;
+  }
+
+  .visit-code {
+    font-size: 1.5rem;
+    padding: 18px 12px;
+  }
+}
+
 
 /* ==========================================================================
    6. TABLES AND PROGRESS BARS
@@ -697,6 +752,29 @@ td small {                    /* "Over target by 15 min" under a badge */
 td code {                     /* visit ids in tables are quiet */
   color: var(--text-muted);
   font-weight: 500;
+}
+
+/* Reorder arrows */
+.reorder {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+button.move {
+  width: 34px;
+  min-height: 26px;
+  padding: 0;
+  background: transparent;
+  color: var(--text-muted);
+  border-color: var(--border-input);
+  font-size: 0.8rem;
+  line-height: 1;
+}
+
+button.move:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--text-muted);
 }
 
 /* Progress bars: <progress class="ctas-3" value="1" max="2"></progress>
@@ -964,7 +1042,7 @@ progress::-moz-progress-bar {
 }
 
 .scroll table {
-  min-width: 1000px;
+  min-width: 1040px;
 }
 
 .center {

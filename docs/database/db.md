@@ -22,7 +22,7 @@ Database: PostgreSQL (as in Lab 12). The full `CREATE TABLE` script with sample 
 | Entity | What it stores | One row is |
 |---|---|---|
 | `PATIENTS` | Personal and medical details that stay the same between visits: health card number, name, date of birth, allergies, medical notes | One person |
-| `VISITS` | Everything about one trip to the emergency department: CTAS level, pain level, status, times, treatment notes | One visit (the patient history) |
+| `VISITS` | Everything about one trip to the emergency department: CTAS level, pain level, status, queue position, times, treatment notes | One visit (the patient history) |
 | `PRIORITIES` | The five CTAS levels and the target time to see a doctor for each | One CTAS level |
 | `STAFF` | Triage staff who sign in to the staff pages | One staff member |
 | `INJURY_TYPES` | The injury categories shown as checkboxes on the patient page | One category |
@@ -38,13 +38,13 @@ Abbreviations: **PK** primary key, **FK** foreign key, **NN** NOT NULL, **UQ** U
 | Attribute | Type | Constraints | Description |
 |---|---|---|---|
 | `patient_id` | SERIAL | PK | Unique ID of the person |
-| `health_card_number` | VARCHAR(20) | UQ, NULL allowed | Health insurance card number, used to find returning patients. NULL if the person has no card (e.g. a visitor from another country) |
+| `health_card_number` | VARCHAR(20) | UQ, NULL allowed | Health insurance card number, used to find returning patients. NULL if the person has no provincial card |
+| `id_number` | VARCHAR(30) | NULL allowed | A generic identifier used when the patient has no provincial health card, e.g. a passport or visitor pass; not unique |
 | `first_name` | VARCHAR(50) | NN | Given names, e.g. "Mary Ann" |
 | `last_name` | VARCHAR(50) | NN | Family name, e.g. "Smith"; empty string if the person gave a single name |
 | `date_of_birth` | DATE | NN | Used to tell apart patients with the same name; age is calculated from it |
 | `phone` | VARCHAR(20) | NULL allowed | Optional contact number |
 | `allergies` | VARCHAR(255) | NULL allowed | Known allergies, e.g. "Penicillin" |
-| `medical_notes` | TEXT | NULL allowed | Long-term conditions, e.g. "Asthma" |
 | `created_at` | TIMESTAMPTZ | NN, DEFAULT NOW() | When the person was first added |
 
 ### VISITS
@@ -57,6 +57,8 @@ Abbreviations: **PK** primary key, **FK** foreign key, **NN** NOT NULL, **UQ** U
 | `added_by` | INT | FK → `STAFF.staff_id`, NN | Staff member who started the visit |
 | `pain_level` | SMALLINT | NULL allowed, CHECK 0–10 | Pain the patient reported (0 = no pain). NULL until the patient registers |
 | `status` | VARCHAR(11) | NN, DEFAULT 'waiting', CHECK 'waiting' / 'in_progress' / 'closed' | Current workflow state; advances from waiting to in_progress to closed |
+| `room` | SMALLINT | NULL allowed, CHECK 1 to 4 | Treatment room held while the visit is in_progress; rooms 1 to 4 are the four treatment rooms, so NULL whenever the visit is waiting or closed |
+| `queue_position` | INT | NULL allowed, CHECK: set exactly when status = 'waiting' | Manual place in the waiting list. Staff move a patient one place up or down; the number never re-sorts on its own |
 | `registered_at` | TIMESTAMPTZ | NN, DEFAULT NOW() | When the visit was registered; the wait is measured from here |
 | `closed_at` | TIMESTAMPTZ | NULL allowed | Stays NULL while the visit is open; set when the visit is marked closed |
 | `treatment_notes` | TEXT | NULL allowed | What was found and done; shown on the person's next visit |
@@ -126,7 +128,8 @@ In every 1 : N relationship, the primary key of the "one" side is the foreign ke
 - **Person and visit are separate tables.** Name, date of birth, health card number and allergies don't change between visits, so they are stored once. If they were in the visits table, they would be copied on every visit and could get out of sync. Keeping every visit in `VISITS` instead of deleting it is what gives the patient history.
 - **Health card number is UNIQUE but can be NULL.** It is the most reliable way to recognise a returning patient, so no two people can have the same one. Some people don't have a card, so it is optional; PostgreSQL allows many NULLs in a UNIQUE column. Without a card, staff search by name and date of birth.
 - **CTAS levels and injury types are lookup tables**, not free text. That keeps names and target times in one place, and a foreign key stops a visit from getting a level that doesn't exist.
-- **Values that can be calculated are not stored** (derived attributes): age (from `date_of_birth`), time waited (now minus `registered_at`), whether a visit is over target (time waited compared with `target_minutes`), and the queue position.
+- **Values that can be calculated are not stored** (derived attributes): age (from `date_of_birth`), time waited (now minus `registered_at`), and whether a visit is over target (time waited compared with `target_minutes`).
+- **The queue order is stored, not derived.** Each waiting visit keeps a `queue_position` and the queue is sorted by it, so when staff move a patient one place up or down the order persists across refreshes and reloads; CTAS level and registration time only break ties. A new waiting visit joins at the bottom.
 - **`LEVEL_CHANGES` keeps an audit trail.** Changing a patient's priority affects their care, so the app records who changed it and when.
 - **Privacy.** Health card numbers, allergies and medical notes are personal health information. Only signed-in staff can see them; the patient page only uses the visit id and the visit's own wait. Staff passwords are stored as hashes.
 - **PostgreSQL types.** IDs are `SERIAL` (an auto-numbered integer). `status` and `role` are `VARCHAR` with a `CHECK` list instead of a separate ENUM type, so the allowed values are visible in the table itself. Times are `TIMESTAMPTZ` (with time zone), so waits come out right even if the database server runs in another time zone.
@@ -135,17 +138,24 @@ In every 1 : N relationship, the primary key of the "one" side is the foreign ke
 
 ## 5. How the app uses the tables
 
-The staff queue: waiting visits, CTAS 1 first, then the visits that have used the largest share of their target time.
+The staff queue: waiting visits in the order staff have arranged them (`queue_position`); CTAS level, then registration time, only break ties.
 
 ```sql
-SELECT v.visit_id, p.first_name, p.last_name, v.ctas_level, pr.name,
+SELECT v.visit_id, p.first_name, p.last_name, v.ctas_level, pr.name, pr.target_minutes,
+       v.pain_level,
+       COALESCE(string_agg(DISTINCT it.name, ', '), '') AS injuries,
+       to_char(v.registered_at, 'HH24:MI') AS checked_in,
        ROUND(EXTRACT(EPOCH FROM NOW() - v.registered_at) / 60) AS minutes_waited
 FROM VISITS v
 JOIN PATIENTS p ON p.patient_id = v.patient_id
 JOIN PRIORITIES pr ON pr.ctas_level = v.ctas_level
+LEFT JOIN visit_injuries vi ON vi.visit_id = v.visit_id
+LEFT JOIN injury_types it ON it.injury_type_id = vi.injury_type_id
 WHERE v.status = 'waiting'
-ORDER BY v.ctas_level = 1 DESC,
-         EXTRACT(EPOCH FROM NOW() - v.registered_at) / 60 / NULLIF(pr.target_minutes, 0) DESC,
+GROUP BY v.visit_id, p.first_name, p.last_name, v.ctas_level, pr.name, pr.target_minutes,
+         v.pain_level, v.registered_at, v.status, v.queue_position
+ORDER BY v.queue_position NULLS LAST,
+         v.ctas_level,
          v.registered_at;
 ```
 
@@ -160,4 +170,4 @@ WHERE p.health_card_number = '1000000002AA'
 ORDER BY v.registered_at DESC;
 ```
 
-With the sample data in `schema.sql`, the first query returns the five waiting visits in the same order as the app's queue mock-up, and the second shows Sam Patel's visit today plus his earlier visit in September.
+With the sample data in `schema.sql`, the first query returns the five waiting visits with their pain level and injuries, in the staff dashboard's order, and the second shows Sam Patel's visit today plus his earlier visit in September.

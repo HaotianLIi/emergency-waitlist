@@ -5,16 +5,23 @@ const pool = require("./db");
 const WAIT_MINUTES_PER_AHEAD = 15;
 const WAIT_ROUND_TO = 5;
 
-// Order: db.md section 5
+// Order: db.md section 5, plus pain and injuries for the staff page
 const QUEUE_SQL = `
   SELECT v.visit_id, p.first_name, p.last_name, v.ctas_level, pr.name, pr.target_minutes,
+         v.pain_level,
+         COALESCE(string_agg(DISTINCT it.name, ', '), '') AS injuries,
+         to_char(v.registered_at, 'HH24:MI') AS checked_in,
          ROUND(EXTRACT(EPOCH FROM NOW() - v.registered_at) / 60) AS minutes_waited
   FROM VISITS v
   JOIN PATIENTS p ON p.patient_id = v.patient_id
   JOIN PRIORITIES pr ON pr.ctas_level = v.ctas_level
+  LEFT JOIN visit_injuries vi ON vi.visit_id = v.visit_id
+  LEFT JOIN injury_types it ON it.injury_type_id = vi.injury_type_id
   WHERE v.status = 'waiting'
-  ORDER BY v.ctas_level = 1 DESC,
-           EXTRACT(EPOCH FROM NOW() - v.registered_at) / 60 / NULLIF(pr.target_minutes, 0) DESC,
+  GROUP BY v.visit_id, p.first_name, p.last_name, v.ctas_level, pr.name, pr.target_minutes,
+           v.pain_level, v.registered_at, v.status, v.queue_position
+  ORDER BY v.queue_position NULLS LAST,
+           v.ctas_level,
            v.registered_at;
 `;
 
