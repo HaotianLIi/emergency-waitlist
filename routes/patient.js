@@ -17,26 +17,32 @@ function normalizeName(value) {
 }
 
 router.post("/signin", async (req, res) => {
-  const name = typeof req.body?.name === "string" ? req.body.name : "";
+  const firstName = String(req.body?.firstName ?? "").trim();
+  const lastName = String(req.body?.lastName ?? "").trim();
   const visitId = Number(req.body?.visitId);
 
-  if (!name || !Number.isInteger(visitId) || visitId <= 0) {
+  if (!firstName || !Number.isInteger(visitId) || visitId <= 0) {
     return res.status(400).json({
       ok: false,
-      error: "Send your visit id and full name from the triage desk.",
+      error: "Send your visit id and your first and last name from the triage desk.",
     });
   }
 
   try {
     const result = await pool.query(
-      "SELECT v.visit_id, p.full_name FROM visits v JOIN patients p ON p.patient_id = v.patient_id WHERE v.visit_id = $1 AND v.status IN ('waiting', 'in_progress')",
+      "SELECT v.visit_id, p.first_name, p.last_name FROM visits v JOIN patients p ON p.patient_id = v.patient_id WHERE v.visit_id = $1 AND v.status IN ('waiting', 'in_progress')",
       [visitId],
     );
 
     const stored = result.rows[0];
-    const needle = normalizeName(name);
 
-    if (!stored || normalizeName(stored.full_name) !== needle) {
+    // Compare each name column
+    const matches =
+      stored &&
+      normalizeName(stored.first_name) === normalizeName(firstName) &&
+      normalizeName(stored.last_name) === normalizeName(lastName);
+
+    if (!matches) {
       return res
         .status(401)
         .json({ ok: false, error: "No open visit matches that visit id and name." });

@@ -26,6 +26,11 @@ function roomLabel(index) {
   return index < ROOM_LABELS.length ? ROOM_LABELS[index] : "Room " + letter;
 }
 
+// Join the name parts
+function displayName(patient) {
+  return (patient.first_name + " " + patient.last_name).trim();
+}
+
 // Draw one table row for a waiting patient
 function makeRow(patient) {
   const row = document.createElement("tr");
@@ -59,7 +64,7 @@ function makeRow(patient) {
     </td>
   `;
   // textContent, so a name can never be read as HTML
-  row.querySelector(".name").textContent = patient.full_name;
+  row.querySelector(".name").textContent = displayName(patient);
   return row;
 }
 
@@ -74,7 +79,7 @@ function makeRoomSlot(patient, index) {
 
   const name = document.createElement("p");
   name.className = "name";
-  name.textContent = patient.full_name;
+  name.textContent = displayName(patient);
   card.appendChild(name);
 
   card.insertAdjacentHTML(
@@ -195,7 +200,8 @@ form.addEventListener("submit", async (event) => {
   formError.textContent = "";
 
   const patient = {
-    fullName: form.elements.fullName.value,
+    firstName: form.elements.firstName.value,
+    lastName: form.elements.lastName.value,
     dateOfBirth: form.elements.dateOfBirth.value,
     healthCard: form.elements.healthCard.value,
     ctasLevel: form.elements.ctasLevel.value,

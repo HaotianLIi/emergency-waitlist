@@ -8,7 +8,7 @@ This database stores the data for the Hospital Triage app:
 
 1. A patient arrives at the triage desk. Staff look the person up by health card number (or name and date of birth). If they have been here before, staff can see their allergies, medical notes and past visits. If not, staff create a new patient.
 2. Staff start a **visit**: they set the CTAS level, and the app creates a visit id (number) that staff give to the patient.
-3. The patient signs in on their phone with their visit id and full name, picks their injuries and rates their pain.
+3. The patient signs in on their phone with their visit id and their first and last name, picks their injuries and rates their pain.
 4. Staff watch the queue, change the level if needed, and close the visit with treatment notes; the status advances from **waiting** to **in_progress** to **closed**.
 
 A person is stored **once** in `PATIENTS`. Every trip to the emergency department is a new row in `VISITS`, so `VISITS` is the patient history. The next time the same person comes in, staff see what happened before and can treat them more accurately.
@@ -39,7 +39,8 @@ Abbreviations: **PK** primary key, **FK** foreign key, **NN** NOT NULL, **UQ** U
 |---|---|---|---|
 | `patient_id` | SERIAL | PK | Unique ID of the person |
 | `health_card_number` | VARCHAR(20) | UQ, NULL allowed | Health insurance card number, used to find returning patients. NULL if the person has no card (e.g. a visitor from another country) |
-| `full_name` | VARCHAR(100) | NN | First and last name |
+| `first_name` | VARCHAR(50) | NN | Given names, e.g. "Mary Ann" |
+| `last_name` | VARCHAR(50) | NN | Family name, e.g. "Smith"; empty string if the person gave a single name |
 | `date_of_birth` | DATE | NN | Used to tell apart patients with the same name; age is calculated from it |
 | `phone` | VARCHAR(20) | NULL allowed | Optional contact number |
 | `allergies` | VARCHAR(255) | NULL allowed | Known allergies, e.g. "Penicillin" |
@@ -137,7 +138,7 @@ In every 1 : N relationship, the primary key of the "one" side is the foreign ke
 The staff queue: waiting visits, CTAS 1 first, then the visits that have used the largest share of their target time.
 
 ```sql
-SELECT v.visit_id, p.full_name, v.ctas_level, pr.name,
+SELECT v.visit_id, p.first_name, p.last_name, v.ctas_level, pr.name,
        ROUND(EXTRACT(EPOCH FROM NOW() - v.registered_at) / 60) AS minutes_waited
 FROM VISITS v
 JOIN PATIENTS p ON p.patient_id = v.patient_id
