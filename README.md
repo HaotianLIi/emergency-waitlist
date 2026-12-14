@@ -64,8 +64,10 @@ guidance, not a guarantee.
 ```bash
 git clone https://github.com/HaotianLIi/emergency-waitlist.git
 cd emergency-waitlist
-npm install
+npm ci
 ```
+`npm ci` installs the exact versions recorded in `package-lock.json`, which is the right choice for a fresh clone.
+If you later add a package, run `npm install <name>` so the lock file updates too.
 
 https://github.com/HaotianLIi/emergency-waitlist/tree/ERW-240-postgres-lab12
 
@@ -78,9 +80,20 @@ whose data you can replace.
 
 ### 3. Settings
 
-Create a `.env` file in the project root and add your PostgreSQL connection
-settings:
-
+Copy `.env.example` to `.env`, then set `DB_PASSWORD` to your own PostgreSQL password.
+On macOS or Linux:
+```bash
+cp .env.example .env
+```
+On Windows PowerShell:
+```powershell
+Copy-Item .env.example .env
+```
+On Windows CMD:
+```bat
+copy .env.example .env
+```
+You can also make the file by hand in your editor. Its contents should be:
 ```
 PORT=3000
 DB_HOST=localhost
@@ -120,6 +133,6 @@ The database design (tables, relationships, ERD) is in [`docs/database/db.md`](d
 | ---------------------------------------------------- | ----------------------------------------------------------------------------- |
 | `password authentication failed for user "postgres"` | `DB_PASSWORD` in `.env` doesn't match your PostgreSQL password                |
 | `relation "patients" does not exist`                 | `schema.sql` wasn't run, or it was run in a different database than `DB_NAME` |
-| `Cannot find module 'pg'`                            | Run `npm install`                                                             |
+| `Cannot find module 'pg'`                            | Run `npm ci` to install the packages                                          |
 | `EADDRINUSE: address already in use :::3000`         | Another app uses port 3000: stop it, or set `PORT=3001` in `.env`             |
 | `/patients` shows `{"error":"Server error"}`         | Read the error in the terminal running `npm start`                            |

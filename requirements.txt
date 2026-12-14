@@ -1,0 +1,15 @@
+# Required packages for the emergency waitlist app
+# Install all of them with: npm install
+
+# Runtime dependencies
+express==5.3.0
+pg==8.23.1
+dotenv==18.0.10
+bcryptjs==3.0.3
+
+# Development only (code formatting)
+prettier==3.10.1
+
+# Platform requirements
+# Node.js 18 or newer (tested on 24)
+# PostgreSQL 14 or newer, running and reachable via the values in .env
