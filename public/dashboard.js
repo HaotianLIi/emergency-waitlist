@@ -319,7 +319,7 @@ function renderWaitingRoom() {
     setText(row, "position", position);
     setText(row, "name", displayName(visit));
     setText(row, "visit", "visit " + visit.visit_id);
-    setText(row, "checkedIn", visit.checked_in);
+    setText(row, "checkedIn", "Checked in " + visit.checked_in);
     setText(row, "waited", visit.minutes_waited + " min");
     setText(row, "pain", painText(visit.pain_level));
     setText(row, "injuries", visit.injuries);
@@ -342,26 +342,13 @@ function renderWaitingRoom() {
       estimate.textContent = "Next";
       estimate.classList.add("accent");
     } else {
-      estimate.textContent = "About " + estimatedWait(position) + " min";
+      estimate.textContent = "Est " + estimatedWait(position) + " min";
     }
 
-    // Level select
-    const name = displayName(visit);
-    const select = row.querySelector("select");
-    select.value = String(visit.ctas_level);
-    select.setAttribute("aria-label", "Change " + name + " to a different CTAS level");
-    const seeNow = row.querySelector('[data-action="see-now"]');
-    seeNow.setAttribute("aria-label", "Move " + name + " to a treatment room now");
-    if (roomsFull) {
-      seeNow.disabled = true;
-      seeNow.title = "All rooms are full";
-    }
+    // Name opens the patient pop-up
     row
-      .querySelector('[data-action="treated"]')
-      .setAttribute("aria-label", "Mark " + name + " as treated");
-    row
-      .querySelector('[data-action="left"]')
-      .setAttribute("aria-label", "Mark " + name + " as left");
+      .querySelector('[data-action="open"]')
+      .setAttribute("aria-label", "Open actions for " + displayName(visit));
 
     // Manual move arrows
     row.querySelector('[data-action="move-up"]').disabled = position === 1;
@@ -396,10 +383,91 @@ function updateLiveLabel() {
    4. BUTTON ACTIONS
    ========================================================================== */
 
+// The patient pop-up, holds the visit being acted on
+let patientVisit = null;
+
+function openPatientDialog(visit) {
+  patientVisit = visit;
+  $("patient-dialog-title").textContent = displayName(visit);
+  $("patient-visit").textContent = "Visit " + visit.visit_id;
+  $("patient-waited").textContent = visit.minutes_waited + " min";
+  $("patient-pain").textContent = painText(visit.pain_level);
+  $("patient-injuries").textContent = visit.injuries || "None recorded";
+
+  const badge = $("patient-badge");
+  badge.className = "badge ctas-" + visit.ctas_level;
+  badge.textContent = levelText(visit.ctas_level);
+
+  $("patient-level").value = String(visit.ctas_level);
+
+  const roomsFull = rooms.length >= ROOM_COUNT;
+  const seeNow = $("patient-see-now");
+  seeNow.disabled = roomsFull;
+  seeNow.title = roomsFull ? "All rooms are full" : "";
+
+  $("patient-dialog").showModal();
+}
+
+function closePatientDialog() {
+  $("patient-dialog").close();
+  patientVisit = null;
+}
+
+async function handlePatientLevelChange() {
+  if (!patientVisit) return;
+  const level = Number($("patient-level").value);
+  if (!(level in CTAS) || level === patientVisit.ctas_level) return;
+
+  try {
+    await changeLevel(patientVisit.visit_id, level);
+    announce(displayName(patientVisit) + " is now level " + levelText(level) + ".");
+    closePatientDialog();
+    await loadVisits();
+  } catch (error) {
+    console.error(error);
+    showError(error.message || "Could not change the level. Please try again.");
+  }
+}
+
+async function handlePatientSeeNow() {
+  if (!patientVisit) return;
+  const visit = patientVisit;
+  try {
+    await seeNowVisit(visit.visit_id);
+    closePatientDialog();
+    await loadVisits();
+    announce(displayName(visit) + " moved to a treatment room.");
+  } catch (error) {
+    console.error(error);
+    const message = error.message || "Could not save that change. Please try again.";
+    if (message.includes("rooms are full")) await loadVisits();
+    showError(message);
+  }
+}
+
+async function handlePatientFinish(status) {
+  if (!patientVisit) return;
+  const visit = patientVisit;
+  try {
+    const done = await finishVisit(visit, status);
+    if (done) closePatientDialog();
+  } catch (error) {
+    console.error(error);
+    showError(error.message || "Could not save that change. Please try again.");
+  }
+}
+
 // Event delegation
 async function handleWaitingClick(event) {
   const button = event.target.closest("button[data-action]");
   if (!button) return;
+
+  if (button.dataset.action === "open") {
+    const id = Number(button.closest("tr[data-id]").dataset.id);
+    const visit = queue.find((v) => v.visit_id === id);
+    if (visit) openPatientDialog(visit);
+    return;
+  }
 
   const panel = button.closest("tr[data-id], article[data-id]");
   const id = Number(panel.dataset.id);
@@ -430,25 +498,6 @@ async function handleWaitingClick(event) {
   }
 }
 
-async function handleLevelChange(event) {
-  const select = event.target.closest("select[data-field='level']");
-  if (!select) return;
-
-  const id = Number(select.closest("tr").dataset.id);
-  const visit = queue.find((v) => v.visit_id === id);
-  const level = Number(select.value);
-  if (!visit || !(level in CTAS)) return;
-
-  try {
-    await changeLevel(visit.visit_id, level);
-    await loadVisits();
-    announce(displayName(visit) + " is now level " + levelText(level) + ".");
-  } catch (error) {
-    console.error(error);
-    showError(error.message || "Could not change the level. Please try again.");
-  }
-}
-
 async function handleRoomsClick(event) {
   const button = event.target.closest("button[data-action]");
   if (!button || button.dataset.action === "see-now") return;
@@ -473,7 +522,7 @@ async function finishVisit(visit, status) {
   notes = treated ? window.prompt("Treatment notes (leave blank for none)", "") : "";
   // Prompt cancelled
   if (treated && notes === null) {
-    return;
+    return false;
   }
 
   const confirmed = await confirmAction(
@@ -483,7 +532,7 @@ async function finishVisit(visit, status) {
       : displayName(visit) + " will be recorded as having left without being seen.",
     treated ? "Yes, treated" : "Yes, left",
   );
-  if (!confirmed) return;
+  if (!confirmed) return false;
 
   await closeVisit(visit.visit_id, status, notes);
   await loadVisits();
@@ -493,6 +542,7 @@ async function finishVisit(visit, status) {
   const inRoom = rooms.some((v) => v.visit_id === visit.visit_id);
   const panel = inRoom ? $("rooms-heading") : $("waiting-heading");
   panel.focus();
+  return true;
 }
 
 // "All patients" / "Over target" buttons
@@ -753,9 +803,17 @@ function autoRefresh() {
 }
 
 $("waiting-body").addEventListener("click", handleWaitingClick);
-$("waiting-body").addEventListener("change", handleLevelChange);
 $("rooms").addEventListener("click", handleRoomsClick);
 $("filters").addEventListener("click", handleFilterClick);
+
+$("patient-level").addEventListener("change", handlePatientLevelChange);
+$("patient-see-now").addEventListener("click", handlePatientSeeNow);
+$("patient-treated").addEventListener("click", () => handlePatientFinish("treated"));
+$("patient-left").addEventListener("click", () => handlePatientFinish("left"));
+$("patient-close").addEventListener("click", closePatientDialog);
+$("patient-dialog").addEventListener("close", () => {
+  patientVisit = null;
+});
 
 $("add-visit-open").addEventListener("click", openVisitDialog);
 $("visit-lookup").addEventListener("submit", handleLookup);

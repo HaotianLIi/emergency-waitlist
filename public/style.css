@@ -740,6 +740,53 @@ td .row {                     /* buttons inside a table cell stay on one line */
   gap: 8px;
 }
 
+/* Patient name opens the pop-up, styled as a link */
+.name-button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 0;
+  padding: 4px 6px;
+  background: none;
+  color: var(--text);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.name-button:hover {
+  background: var(--surface-2);
+  border-color: var(--border-input);
+}
+
+.name-button small {
+  display: block;
+}
+
+/* Patient pop-up summary block */
+#patient-dialog .visit-summary {
+  margin-top: var(--gap);
+  margin-bottom: var(--gap);
+}
+
+#patient-dialog .row {
+  margin-top: var(--gap);
+}
+
+/* Queue cell: position and the up/down arrows share one line */
+td .tight {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+.queue-cell small {           /* estimate sits under the position */
+  display: block;
+  margin-top: 6px;
+  white-space: nowrap;
+}
+
 tr.highlight {                /* the row to draw attention to */
   background: #15282f;          /* also say it in text (e.g. "Just added"), not colour alone */
 }
