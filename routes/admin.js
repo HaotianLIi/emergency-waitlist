@@ -239,14 +239,28 @@ router.post("/visits", async (req, res) => {
         .json({ error: `This patient is already waiting (visit ${waiting.rows[0].visit_id})` });
     }
 
-    // Bottom of the queue
-    const next = await client.query(
-      "SELECT COALESCE(MAX(queue_position), 0) + 1 AS bottom FROM visits WHERE status = 'waiting'",
+    // Lock the waiting rows so two arrivals can't take the same place
+    await client.query("SELECT visit_id FROM visits WHERE status = 'waiting' FOR UPDATE");
+
+    // Place: ahead of the first patient who is less urgent, else the bottom
+    const spot = await client.query(
+      `SELECT COALESCE(
+         (SELECT MIN(queue_position) FROM visits WHERE status = 'waiting' AND ctas_level > $1),
+         (SELECT COALESCE(MAX(queue_position), 0) + 1 FROM visits WHERE status = 'waiting')
+       ) AS place`,
+      [level],
+    );
+    const place = spot.rows[0].place;
+
+    // Everyone from that place down moves back one
+    await client.query(
+      "UPDATE visits SET queue_position = queue_position + 1 WHERE status = 'waiting' AND queue_position >= $1",
+      [place],
     );
     const visit = await client.query(
       `INSERT INTO visits (patient_id, added_by, ctas_level, pain_level, queue_position)
        VALUES ($1, $2, $3, $4, $5) RETURNING visit_id`,
-      [patientId, staffId, level, painLevel, next.rows[0].bottom],
+      [patientId, staffId, level, painLevel, place],
     );
     const visitId = visit.rows[0].visit_id;
 
