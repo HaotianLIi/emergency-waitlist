@@ -121,9 +121,14 @@ function hideStatus() {
 }
 
 // Fetch wrapper, throws Error
+// Signed in staff id
+function staffId() {
+  return sessionStorage.getItem("staffId") || "";
+}
+
 async function request(path, options) {
   const response = await fetch(path, {
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "x-staff-id": staffId() },
     ...options,
   });
   let body = null;
@@ -466,7 +471,10 @@ async function finishVisit(visit, status) {
 
   // Notes or confirm
   notes = treated ? window.prompt("Treatment notes (leave blank for none)", "") : "";
-  if (treated && notes === null) return; // the prompt was cancelled
+  // Prompt cancelled
+  if (treated && notes === null) {
+    return;
+  }
 
   const confirmed = await confirmAction(
     treated ? "Mark as treated?" : "Mark as left?",

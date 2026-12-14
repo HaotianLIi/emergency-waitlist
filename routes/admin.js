@@ -6,8 +6,11 @@ const { getQueue, isOverTarget } = require("../queue");
 
 const router = express.Router();
 
-// No staff sign-in yet, so every action is recorded as staff member 1 (Dana Morgan)
-const STAFF_ID = 1;
+// Staff id sent by the page
+function staffFrom(req) {
+  const id = Number(req.get("x-staff-id"));
+  return Number.isInteger(id) && id >= 1 ? id : null;
+}
 // The hospital has four treatment rooms, 1 to 4
 const ROOM_COUNT = 4;
 const ROOM_LOCK_KEY = 3106;
@@ -114,6 +117,10 @@ router.get("/visits/in-progress", async (req, res) => {
 // POST /api/admin/visits: link or register a patient, then start a triaged visit
 router.post("/visits", async (req, res) => {
   const body = req.body ?? {};
+  const staffId = staffFrom(req);
+  if (staffId === null) {
+    return res.status(401).json({ error: "Sign in again" });
+  }
 
   const level = Number(body.ctasLevel);
   if (!(Number.isInteger(level) && level >= 1 && level <= 5)) {
@@ -239,7 +246,7 @@ router.post("/visits", async (req, res) => {
     const visit = await client.query(
       `INSERT INTO visits (patient_id, added_by, ctas_level, pain_level, queue_position)
        VALUES ($1, $2, $3, $4, $5) RETURNING visit_id`,
-      [patientId, STAFF_ID, level, painLevel, next.rows[0].bottom],
+      [patientId, staffId, level, painLevel, next.rows[0].bottom],
     );
     const visitId = visit.rows[0].visit_id;
 
@@ -286,7 +293,7 @@ router.patch("/visits/:id/level", async (req, res) => {
       await pool.query("UPDATE visits SET ctas_level = $1 WHERE visit_id = $2", [level, id]);
       await pool.query(
         "INSERT INTO level_changes (visit_id, staff_id, old_level, new_level) VALUES ($1, $2, $3, $4)",
-        [id, STAFF_ID, oldLevel, level],
+        [id, staffFrom(req) ?? 1, oldLevel, level],
       );
     }
     res.json({ visitId: id, ctasLevel: level });
