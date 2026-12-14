@@ -92,7 +92,8 @@ INSERT INTO injury_types (name) VALUES
 -- Change these before using the app anywhere real.
 INSERT INTO staff (full_name, email, password_hash, role) VALUES
     ('Frankie Li', 'Frankie.Li@hospital.ca', '$2b$10$WEZdSC8ex81Ag9JCfOuFbu0fza0M3tdh1pDJJQrtPcaR/HbtRa.7m', 'charge_nurse'),
-    ('Manzar', 'Manzar@hospital.ca', '$2b$10$aD0Xm3k2ckXHI1jcSoDbXew0P9C715JD4yaHRREWky/H1uGJUb98G', 'triage_nurse');
+    ('Manzar', 'Manzar@hospital.ca', '$2b$10$aD0Xm3k2ckXHI1jcSoDbXew0P9C715JD4yaHRREWky/H1uGJUb98G', 'triage_nurse'),
+    ('Jamal', 'Jamal@hospital.ca', '$2b$10$JnRFN39v1xA1QOtHwvqrsupP/RtFiO9wUWiyT5bowt8jtHzvC9Wsu', 'triage_nurse');
 
 INSERT INTO patients (health_card_number, id_number, first_name, last_name, date_of_birth, allergies) VALUES
     ('1000000001AA', NULL,        'Alex',   'Chen',   '1961-04-12', 'Penicillin'),
