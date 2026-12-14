@@ -55,7 +55,7 @@ guidance, not a guarantee.
 
 ### Requirements
 
-- **Node.js 18 or newer**: check with `node -v`
+- **Node.js 18 or newer**: check with `node -v`. Node.js ships with npm, which this project needs for `npm ci` and `npm start`. If you do not have it yet, install it from the official page: https://nodejs.org/en/download
 - **PostgreSQL** with **pgAdmin 4**: https://www.postgresql.org/download/
   Remember the password you choose for the `postgres` user during installation.
 
