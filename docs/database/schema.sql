@@ -31,12 +31,12 @@ CREATE TABLE staff (
 CREATE TABLE patients (
     patient_id SERIAL PRIMARY KEY,
     health_card_number VARCHAR(20) UNIQUE,
+    id_number VARCHAR(30),
     first_name VARCHAR(50) NOT NULL,
     last_name VARCHAR(50) NOT NULL,
     date_of_birth DATE NOT NULL,
     phone VARCHAR(20),
     allergies VARCHAR(255),
-    medical_notes TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -48,12 +48,20 @@ CREATE TABLE visits (
     added_by INT NOT NULL REFERENCES staff(staff_id),
     pain_level SMALLINT,
     status VARCHAR(11) NOT NULL DEFAULT 'waiting',
+    room SMALLINT,
+    queue_position INT,
     registered_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     closed_at TIMESTAMPTZ,
     treatment_notes TEXT,
     CHECK (pain_level BETWEEN 0 AND 10),
-    CHECK (status IN ('waiting', 'in_progress', 'closed'))
+    CHECK (status IN ('waiting', 'in_progress', 'closed')),
+    CHECK (room IS NULL OR room BETWEEN 1 AND 4),
+    CHECK ((status = 'in_progress') = (room IS NOT NULL)),
+    CHECK ((status = 'waiting') = (queue_position IS NOT NULL))
 );
+
+-- One patient per room
+CREATE UNIQUE INDEX visits_one_per_room ON visits (room) WHERE status = 'in_progress';
 
 -- Injury categories shown as checkboxes on the patient page
 CREATE TABLE injury_types (
@@ -96,24 +104,31 @@ INSERT INTO staff (full_name, email, password_hash, role) VALUES
     ('Frankie Li', 'Frankie.Li@hospital.ca', '$2b$10$WEZdSC8ex81Ag9JCfOuFbu0fza0M3tdh1pDJJQrtPcaR/HbtRa.7m', 'charge_nurse'),
     ('Manzar', 'Manzar@hospital.ca', '$2b$10$aD0Xm3k2ckXHI1jcSoDbXew0P9C715JD4yaHRREWky/H1uGJUb98G', 'triage_nurse');
 
-INSERT INTO patients (health_card_number, first_name, last_name, date_of_birth, allergies, medical_notes) VALUES
-    ('1000000001AA', 'Alex',  'Chen',  '1961-04-12', 'Penicillin', 'Heart condition'),
-    ('1000000002AA', 'Sam',   'Patel', '1990-09-03', NULL, NULL),
-    ('1000000003AA', 'Maria', 'Lopez', '1978-01-25', NULL, 'Asthma'),
-    (NULL,           'Jordan', 'Lee',  '2001-06-30', NULL, NULL),
-    ('1000000005AA', 'Priya', 'Singh', '1995-12-08', 'Latex', NULL);
+INSERT INTO patients (health_card_number, id_number, first_name, last_name, date_of_birth, allergies) VALUES
+    ('1000000001AA', NULL,        'Alex',   'Chen',   '1961-04-12', 'Penicillin'),
+    ('1000000002AA', NULL,        'Sam',    'Patel',  '1990-09-03', NULL),
+    ('1000000003AA', NULL,        'Maria',  'Lopez',  '1978-01-25', NULL),
+    (NULL,           'V-2291441', 'Jordan', 'Lee',    '2001-06-30', NULL),
+    ('1000000005AA', NULL,        'Priya',  'Singh',  '1995-12-08', 'Latex'),
+    (NULL,           'V-1073762', 'Noor',   'Haddad', '1987-03-19', NULL);
 
 -- Sam Patel's earlier visit (history)
 INSERT INTO visits (patient_id, added_by, ctas_level, pain_level, status, registered_at, closed_at, treatment_notes) VALUES
     (2, 1, 4, 5, 'closed', '2026-09-14 10:05:00-04', '2026-09-14 11:20:00-04', 'Sprained right ankle. X-ray clear. Brace and rest.');
 
 -- Today's visits use times relative to NOW(), so the queue looks the same whenever you run this script
-INSERT INTO visits (patient_id, added_by, ctas_level, pain_level, registered_at) VALUES
-    (1, 1, 1, 9, NOW() - INTERVAL '2 minutes'),
-    (2, 2, 4, 6, NOW() - INTERVAL '75 minutes'),
-    (3, 2, 2, 8, NOW() - INTERVAL '18 minutes'),
-    (4, 1, 3, 4, NOW() - INTERVAL '12 minutes'),
-    (5, 2, 5, 2, NOW() - INTERVAL '30 minutes');
+-- queue_position: CTAS order, registration ties
+INSERT INTO visits (patient_id, added_by, ctas_level, pain_level, queue_position, registered_at)
+VALUES
+    (1, 1, 1, 9, 1, NOW() - INTERVAL '2 minutes'),
+    (2, 2, 4, 6, 4, NOW() - INTERVAL '75 minutes'),
+    (3, 2, 2, 8, 2, NOW() - INTERVAL '18 minutes'),
+    (4, 1, 3, 4, 3, NOW() - INTERVAL '12 minutes'),
+    (5, 2, 5, 2, 5, NOW() - INTERVAL '30 minutes');
+
+-- Noor Haddad being seen
+INSERT INTO visits (patient_id, added_by, ctas_level, pain_level, status, room, registered_at)
+VALUES (6, 1, 3, 3, 'in_progress', 1, NOW() - INTERVAL '30 minutes');
 
 INSERT INTO visit_injuries (visit_id, injury_type_id) VALUES
     (1, 4),
