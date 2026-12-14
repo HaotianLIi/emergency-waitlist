@@ -48,20 +48,31 @@
   <script>
     const form = document.getElementById("sign-in-form");
 
-    form.addEventListener("submit", function (event) {
+    form.addEventListener("submit", async function (event) {
       // Stop the page from reloading (and putting the password in the URL)
       event.preventDefault();
 
-      const email = form.elements.email.value;
-      const password = form.elements.password.value;
       const errorBox = document.getElementById("form-error");
+      errorBox.hidden = true;
 
-      // TODO: check the email and password here, then send the
-      // staff member to the queue page.
-      //
-      // If the sign-in fails, show a message like this:
-      //   errorBox.textContent = "Email or password is incorrect.";
-      //   errorBox.hidden = false;
+      const res = await fetch("/api/admin/signin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: form.elements.email.value,
+          password: form.elements.password.value,
+        }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        errorBox.textContent = data.error;
+        errorBox.hidden = false;
+        return;
+      }
+
+      sessionStorage.setItem("staffId", data.staffId);
+      window.location.href = "dashboard.html";
     });
   </script>
 </body>
