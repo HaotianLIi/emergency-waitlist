@@ -27,7 +27,6 @@ Database: PostgreSQL (as in Lab 12). The full `CREATE TABLE` script with sample 
 | `STAFF` | Triage staff who sign in to the staff pages | One staff member |
 | `INJURY_TYPES` | The injury categories shown as checkboxes on the patient page | One category |
 | `VISIT_INJURIES` | Which injuries the patient selected on a visit | One injury selected on one visit |
-| `LEVEL_CHANGES` | Every change to a visit's CTAS level: who changed it, from what, to what, and when | One level change |
 
 ## 2. Attributes
 
@@ -98,17 +97,6 @@ Abbreviations: **PK** primary key, **FK** foreign key, **NN** NOT NULL, **UQ** U
 
 The primary key is the pair `(visit_id, injury_type_id)`, so the same injury can't be saved twice for one visit.
 
-### LEVEL_CHANGES
-
-| Attribute | Type | Constraints | Description |
-|---|---|---|---|
-| `change_id` | SERIAL | PK | Unique ID of the change |
-| `visit_id` | INT | FK → `VISITS.visit_id`, NN, ON DELETE CASCADE | Visit whose level changed |
-| `staff_id` | INT | FK → `STAFF.staff_id`, NN | Who changed it |
-| `old_level` | SMALLINT | FK → `PRIORITIES.ctas_level`, NN | Level before the change |
-| `new_level` | SMALLINT | FK → `PRIORITIES.ctas_level`, NN | Level after the change |
-| `changed_at` | TIMESTAMPTZ | NN, DEFAULT NOW() | When it changed |
-
 ## 3. Relationships
 
 | Relationship | Cardinality | Foreign key | Meaning |
@@ -117,11 +105,8 @@ The primary key is the pair `(visit_id, injury_type_id)`, so the same injury can
 | `PRIORITIES` sets priority of `VISITS` | 1 : N | `VISITS.ctas_level` | Many visits can be at the same level; each visit has one level |
 | `STAFF` adds `VISITS` | 1 : N | `VISITS.added_by` | A staff member starts many visits; each visit is started by one staff member |
 | `VISITS` and `INJURY_TYPES` | M : N, through `VISIT_INJURIES` | `VISIT_INJURIES.visit_id`, `VISIT_INJURIES.injury_type_id` | A visit can include several injuries, and each injury type appears in many visits |
-| `VISITS` has `LEVEL_CHANGES` | 1 : N | `LEVEL_CHANGES.visit_id` | A visit's level can change many times |
-| `STAFF` makes `LEVEL_CHANGES` | 1 : N | `LEVEL_CHANGES.staff_id` | Each change is made by one staff member |
-| `PRIORITIES` and `LEVEL_CHANGES` | 1 : N (twice) | `LEVEL_CHANGES.old_level`, `LEVEL_CHANGES.new_level` | Each change points to the level before and the level after |
 
-In every 1 : N relationship, the primary key of the "one" side is the foreign key on the "many" side. All "many" sides are **zero or many**: a new patient has no visits yet, and most visits never change level.
+In every 1 : N relationship, the primary key of the "one" side is the foreign key on the "many" side. All "many" sides are **zero or many**: a new patient has no visits yet, and a new visit has no injuries yet.
 
 ## 4. Design decisions
 
@@ -130,11 +115,10 @@ In every 1 : N relationship, the primary key of the "one" side is the foreign ke
 - **CTAS levels and injury types are lookup tables**, not free text. That keeps names and target times in one place, and a foreign key stops a visit from getting a level that doesn't exist.
 - **Values that can be calculated are not stored** (derived attributes): age (from `date_of_birth`), time waited (now minus `registered_at`), and whether a visit is over target (time waited compared with `target_minutes`).
 - **The queue order is stored, not derived.** Each waiting visit keeps a `queue_position` and the queue is sorted by it, so when staff move a patient one place up or down the order persists across refreshes and reloads; CTAS level and registration time only break ties. A new waiting visit joins at the bottom.
-- **`LEVEL_CHANGES` keeps an audit trail.** Changing a patient's priority affects their care, so the app records who changed it and when.
 - **Privacy.** Health card numbers, allergies and medical notes are personal health information. Only signed-in staff can see them; the patient page only uses the visit id and the visit's own wait. Staff passwords are stored as hashes.
 - **PostgreSQL types.** IDs are `SERIAL` (an auto-numbered integer). `status` and `role` are `VARCHAR` with a `CHECK` list instead of a separate ENUM type, so the allowed values are visible in the table itself. Times are `TIMESTAMPTZ` (with time zone), so waits come out right even if the database server runs in another time zone.
 - **Table names.** This document writes them in capitals (`PATIENTS`); PostgreSQL stores them in lowercase (`patients`). Both spellings work in queries, as long as they are not in double quotes.
-- **ON DELETE CASCADE** on `VISIT_INJURIES` and `LEVEL_CHANGES`: if a visit is deleted (for example, one added by mistake), its injuries and level changes are deleted with it.
+- **ON DELETE CASCADE** on `VISIT_INJURIES`: if a visit is deleted (for example, one added by mistake), its injuries are deleted with it.
 
 ## 5. How the app uses the tables
 
