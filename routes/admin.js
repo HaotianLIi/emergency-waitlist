@@ -29,6 +29,11 @@ router.post("/signin", async (req, res) => {
       return res.status(401).json({ error: "Email or password is incorrect." });
     }
     res.json({ staffId: staff.staff_id, name: staff.full_name });
+  } catch (err) {
+    console.error("Database error:", err.message);
+    res.status(500).json({ error: "Server error" });
+  }
+});
 
 // GET /api/admin/patients/lookup: find a patient by health card or id number
 router.get("/patients/lookup", async (req, res) => {
