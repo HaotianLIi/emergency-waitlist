@@ -99,16 +99,12 @@
                     <caption class="visually-hidden">Waiting room, in the order patients will be seen</caption>
                     <thead>
                         <tr>
-                            <th scope="col">#</th>
+                            <th scope="col">Queue</th>
                             <th scope="col">Patient</th>
-                            <th scope="col">Checked in</th>
-                            <th scope="col">Waited</th>
+                            <th scope="col">Waiting</th>
                             <th scope="col">CTAS level</th>
                             <th scope="col">Pain</th>
                             <th scope="col">Injuries</th>
-                            <th scope="col">Est. wait</th>
-                            <th scope="col">Actions</th>
-                            <th scope="col"><span class="visually-hidden">Reorder</span></th>
                         </tr>
                     </thead>
                     <tbody id="waiting-body"></tbody>
@@ -135,6 +131,40 @@
                 <button value="confirm" id="confirm-yes">Yes</button>
             </div>
         </form>
+    </dialog>
+
+    <!-- Waiting patient pop-up: level change and quick actions -->
+    <dialog id="patient-dialog" aria-labelledby="patient-dialog-title">
+        <h2 id="patient-dialog-title">Patient actions</h2>
+
+        <section class="visit-summary" aria-label="Patient details">
+            <p><span id="patient-visit"></span></p>
+            <p><span class="muted">Waiting</span> <span id="patient-waited"></span></p>
+            <p><span class="muted">Pain</span> <span id="patient-pain"></span></p>
+            <p><span class="muted">Injuries</span> <span id="patient-injuries"></span></p>
+            <p><span class="muted">Triage</span> <span class="badge" id="patient-badge"></span></p>
+        </section>
+
+        <label>
+            CTAS level
+            <select id="patient-level">
+                <option value="1">1 Resuscitation</option>
+                <option value="2">2 Emergent</option>
+                <option value="3">3 Urgent</option>
+                <option value="4">4 Less urgent</option>
+                <option value="5">5 Non-urgent</option>
+            </select>
+        </label>
+
+        <div class="row">
+            <button class="small" id="patient-see-now">See now</button>
+            <button class="success small" id="patient-treated">Treated</button>
+            <button class="outline small" id="patient-left">Left</button>
+        </div>
+
+        <div class="row end">
+            <button class="outline" id="patient-close">Close</button>
+        </div>
     </dialog>
 
     <!-- Add patient visit pop-up: search, link or register, then triage -->
@@ -278,45 +308,34 @@
 
     <template id="waiting-row-template">
         <tr>
-            <td data-field="position"></td>
+            <td class="queue-cell">
+                <div class="row tight">
+                    <span data-field="position"></span>
+                    <span class="reorder">
+                        <button type="button" class="move" data-action="move-up"
+                                aria-label="Move up" title="Move up">▲</button>
+                        <button type="button" class="move" data-action="move-down"
+                                aria-label="Move down" title="Move down">▼</button>
+                    </span>
+                </div>
+                <small class="muted" data-field="estimate"></small>
+            </td>
             <th scope="row">
-                <span data-field="name"></span>
-                <small class="muted" data-field="visit"></small>
+                <button type="button" class="name-button" data-action="open">
+                    <span data-field="name"></span>
+                    <small class="muted" data-field="visit"></small>
+                </button>
             </th>
-            <td data-field="checkedIn"></td>
-            <td data-field="waited"></td>
+            <td>
+                <span data-field="waited"></span>
+                <small class="muted" data-field="checkedIn"></small>
+            </td>
             <td>
                 <span class="badge" data-field="badge"></span>
                 <small class="warn" data-field="note"></small>
             </td>
             <td data-field="pain"></td>
             <td data-field="injuries"></td>
-            <td data-field="estimate"></td>
-            <td>
-                <div class="row">
-                    <label>
-                        <span class="visually-hidden" data-field="level-label">Change CTAS level</span>
-                        <select data-field="level">
-                            <option value="1">1 Resuscitation</option>
-                            <option value="2">2 Emergent</option>
-                            <option value="3">3 Urgent</option>
-                            <option value="4">4 Less urgent</option>
-                            <option value="5">5 Non-urgent</option>
-                        </select>
-                    </label>
-                    <button class="small" data-action="see-now">See now</button>
-                    <button class="success small" data-action="treated">Treated</button>
-                    <button class="outline small" data-action="left">Left</button>
-                </div>
-            </td>
-            <td>
-                <div class="reorder">
-                    <button type="button" class="move" data-action="move-up"
-                            aria-label="Move up" title="Move up">▲</button>
-                    <button type="button" class="move" data-action="move-down"
-                            aria-label="Move down" title="Move down">▼</button>
-                </div>
-            </td>
         </tr>
     </template>
 </body>
