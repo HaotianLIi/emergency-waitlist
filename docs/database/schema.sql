@@ -5,7 +5,7 @@
 --  or: psql -U postgres -d emergency_waitlist -f docs/database/schema.sql).
 -- It can be run again at any time: it drops the tables first and reloads the sample data.
 
-DROP TABLE IF EXISTS level_changes, visit_injuries, injury_types, visits, patients, staff, priorities CASCADE;
+DROP TABLE IF EXISTS visit_injuries, injury_types, visits, patients, staff, priorities CASCADE;
 
 -- CTAS levels (Canadian Triage and Acuity Scale)
 CREATE TABLE priorities (
@@ -76,16 +76,6 @@ CREATE TABLE visit_injuries (
     PRIMARY KEY (visit_id, injury_type_id)
 );
 
--- Every CTAS level change during a visit (who changed what, and when)
-CREATE TABLE level_changes (
-    change_id SERIAL PRIMARY KEY,
-    visit_id INT NOT NULL REFERENCES visits(visit_id) ON DELETE CASCADE,
-    staff_id INT NOT NULL REFERENCES staff(staff_id),
-    old_level SMALLINT NOT NULL REFERENCES priorities(ctas_level),
-    new_level SMALLINT NOT NULL REFERENCES priorities(ctas_level),
-    changed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
 -- Sample data (all names and numbers are made up)
 INSERT INTO priorities (ctas_level, name, target_minutes) VALUES
     (1, 'Resuscitation', 0),
@@ -137,6 +127,3 @@ INSERT INTO visit_injuries (visit_id, injury_type_id) VALUES
     (4, 3),
     (5, 4), (5, 5),
     (6, 7);
-
-INSERT INTO level_changes (visit_id, staff_id, old_level, new_level, changed_at) VALUES
-    (4, 1, 3, 2, NOW() - INTERVAL '15 minutes');

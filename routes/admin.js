@@ -271,7 +271,7 @@ router.post("/visits", async (req, res) => {
   }
 });
 
-// PATCH /api/admin/visits/:id/level: change the CTAS level (saved in level_changes)
+// PATCH /api/admin/visits/:id/level: change the CTAS level
 router.patch("/visits/:id/level", async (req, res) => {
   const id = Number(req.params.id);
   const level = Number(req.body.ctasLevel);
@@ -280,21 +280,12 @@ router.patch("/visits/:id/level", async (req, res) => {
   }
 
   try {
-    const visit = await pool.query(
-      "SELECT ctas_level FROM visits WHERE visit_id = $1 AND status = 'waiting'",
-      [id],
+    const result = await pool.query(
+      "UPDATE visits SET ctas_level = $1 WHERE visit_id = $2 AND status = 'waiting'",
+      [level, id],
     );
-    if (visit.rows.length === 0) {
+    if (result.rowCount === 0) {
       return res.status(404).json({ error: "No waiting visit with that id" });
-    }
-
-    const oldLevel = visit.rows[0].ctas_level;
-    if (oldLevel !== level) {
-      await pool.query("UPDATE visits SET ctas_level = $1 WHERE visit_id = $2", [level, id]);
-      await pool.query(
-        "INSERT INTO level_changes (visit_id, staff_id, old_level, new_level) VALUES ($1, $2, $3, $4)",
-        [id, staffFrom(req) ?? 1, oldLevel, level],
-      );
     }
     res.json({ visitId: id, ctasLevel: level });
   } catch (err) {
